@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>複利計算機（可切換美股／台股 ETF）</title>
+  <meta name="description" content="可切換台灣與美國常見 ETF 的複利試算，支援分享連結。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #1f4e78;
+      --navy-deep: #163a5c;
+      --ink: #1c2430;
+      --muted: #5b6570;
+      --line: #e4e7eb;
+      --bg: #eef2f5;
+      --card: #ffffff;
+      --input: #fff8dc;
+      --calc: #e8f1fa;
+      --result: #e7f4ea;
+      --warn-bg: #fdecd8;
+      --warn-ink: #7a3d0f;
+      --accent: #1f4e78;
+      --gain: #1b6b3a;
+      --shadow: 0 8px 24px rgba(22, 40, 64, 0.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+    header.app {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    header.app h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      color: var(--navy-deep);
+      letter-spacing: 0.02em;
+    }
+    header.app p.lead {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    button, select, input, .seg button {
+      font-family: inherit;
+    }
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 500;
+      cursor: pointer;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.08);
+    }
+    .btn:hover { background: var(--navy-deep); }
+    .btn.copied { background: #1b6b3a; }
+    .disclaimer {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.95fr) minmax(300px, 1.15fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      color: var(--navy);
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1rem;
+      background: var(--input);
+    }
+    .field input[type="number"]:focus,
+    .field select:focus { outline: 2px solid #8bb4d9; border-color: var(--navy); }
+    .field.calc input, .field.calc .readonly {
+      background: var(--calc);
+    }
+    .readonly {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--calc);
+      min-height: 42px;
+    }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .seg {
+      display: flex;
+      background: #edf1f5;
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .seg button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      border-radius: 999px;
+      padding: 8px 10px;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .seg button.active {
+      background: #fff;
+      color: var(--navy-deep);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .currency {
+      display: inline-block;
+      margin-left: 6px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .etf-meta { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+    .results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--result);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat.span { grid-column: 1 / -1; }
+    .stat .k { font-size: 0.8rem; color: var(--muted); }
+    .stat .v {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--navy-deep);
+      letter-spacing: 0.01em;
+    }
+    .stat .v.gain { color: var(--gain); }
+    .chart-box { position: relative; height: 280px; }
+    .table-wrap {
+      margin-top: 18px;
+      overflow-x: auto;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 720px;
+    }
+    th, td { padding: 8px 10px; text-align: right; }
+    th:first-child, td:first-child { text-align: center; }
+    thead th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 500;
+      position: sticky;
+      top: 0;
+    }
+    tbody tr:nth-child(even) { background: #f6f7f9; }
+    tbody tr:hover { background: #eef6fb; }
+    details.notes {
+      margin-top: 16px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+    }
+    details.notes summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .note-list { margin-top: 10px; font-size: 0.86rem; color: var(--muted); }
+    .note-list p { margin: 0 0 8px; }
+    footer {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      .results { grid-template-columns: 1fr 1fr; }
+      .stat .v { font-size: 1.2rem; }
+      .chart-box { height: 240px; }
+    }
+    @media (max-width: 520px) {
+      .row-2 { grid-template-columns: 1fr; }
+      header.app { padding-top: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="app">
+      <div>
+        <h1>複利計算機（可切換美股／台股 ETF）</h1>
+        <p class="lead">選市場與 ETF，報酬與殖利率會自動帶入；也可自行覆寫。連結可分享，對方打開會看到同樣的設定。</p>
+      </div>
+      <button type="button" class="btn" id="shareBtn">複製分享連結</button>
+    </header>
+
+    <div class="disclaimer">
+      以下年化報酬與殖利率為歷史資料或長期試算參考值，不是未來報酬的保證，也不構成投資建議。實際報酬會隨市場波動；高股息近期殖利率可能含收益平準金，且會變動。未考量稅務、買賣手續費、匯率（美股以美元試算）、通膨與市場大跌。
+    </div>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="inputTitle">
+        <h2 id="inputTitle">試算條件</h2>
+
+        <div class="field">
+          <label>市場</label>
+          <div class="seg" role="tablist" aria-label="市場">
+            <button type="button" id="mTw" class="active" data-market="台灣">台灣</button>
+            <button type="button" id="mUs" data-market="美國">美國</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="etf">ETF</label>
+          <select id="etf"></select>
+          <div class="etf-meta" id="etfMeta"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="principal">起始投入金額 <span class="currency" data-ccy>NT$</span></label>
+            <input type="number" id="principal" min="0" step="1000" value="100000">
+          </div>
+          <div class="field">
+            <label for="monthly">每月投入金額 <span class="currency" data-ccy>NT$</span></label>
+            <input type="number" id="monthly" min="0" step="500" value="10000">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="years">投資年數（1–50）</label>
+            <input type="number" id="years" min="1" max="50" step="1" value="20">
+          </div>
+          <div class="field">
+            <label>配息再投入</label>
+            <div class="seg">
+              <button type="button" id="reYes" class="active" data-reinvest="1">是</button>
+              <button type="button" id="reNo" data-reinvest="0">否</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="growth">每年投入增加率（選填）</label>
+          <input type="number" id="growth" min="0" max="50" step="0.1" value="0">
+          <div class="hint">例如填 3，代表第二年起每月投入每年增加 3%。</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field calc">
+            <label>年化總報酬率（自動帶入）</label>
+            <div class="readonly" id="autoReturn">—</div>
+          </div>
+          <div class="field calc">
+            <label>參考殖利率（自動帶入）</label>
+            <div class="readonly" id="autoYield">—</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="override">手動覆寫年化報酬率（選填，%）</label>
+          <input type="number" id="override" min="-50" max="80" step="0.1" placeholder="空白則使用自動帶入值" value="">
+          <div class="hint">若填寫，試算改用此報酬率，不改 ETF 參考值。</div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="resultTitle">
+        <h2 id="resultTitle">試算結果（金額單位：<span data-ccy>NT$</span>）</h2>
+        <div class="results">
+          <div class="stat span">
+            <div class="k">最終資產</div>
+            <div class="v" id="rAssets">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">累計投入本金</div>
+            <div class="v" id="rPrincipal">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">總獲利</div>
+            <div class="v gain" id="rGain">—</div>
+          </div>
+          <div class="stat span">
+            <div class="k">報酬倍數</div>
+            <div class="v" id="rMultiple">—</div>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:-6px;margin-bottom:12px;">配息不投入時，「最終資產」＝投資帳戶餘額＋累計已領配息（現金）。</p>
+        <div class="chart-box">
+          <canvas id="chart" aria-label="資產與投入本金折線圖"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <section class="table-wrap">
+      <h2 style="margin:0 0 10px;font-size:1.05rem;color:var(--navy);">年度明細</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>年</th>
+            <th>當年投入</th>
+            <th>累計本金</th>
+            <th>當年配息</th>
+            <th>累計配息</th>
+            <th>年底投資帳戶</th>
+            <th>年底總資產</th>
+            <th>獲利</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </section>
+
+    <details class="notes">
+      <summary>目前 ETF 的參考說明</summary>
+      <div class="note-list" id="etfNote"></div>
+    </details>
+
+    <footer>
+      以月複利估算。配息再投入時用年化總報酬；不投入時，帳戶以「總報酬 − 殖利率」成長，配息以現金累積並計入最終資產。僅供學習與規劃參考。
+    </footer>
+  </div>
+
+  <script>
+    const TW_ETFS = [
+      { code: "0050", name: "元大台灣50", type: "市值型", ret: 0.12, yld: 0.017, fee: 0.0010, note: "長期試算參考。近10年含息年化約21%（近年多頭偏高），成立以來約14%。近12個月殖利率約1.7%。內扣費用約0.10%。" },
+      { code: "006208", name: "富邦台50", type: "市值型", ret: 0.12, yld: 0.025, fee: 0.0014, note: "與0050追蹤同一指數（臺灣50）。成立較晚、歷史含近年多頭。近12個月殖利率偏高（約4.2%，含較大配息），試算殖利率採較接近常態的2.5%。內扣費用約0.14%。" },
+      { code: "0056", name: "元大高股息", type: "高股息", ret: 0.10, yld: 0.08, fee: 0.0034, note: "成立以來含息年化約10%，近10年約15%。近12個月殖利率約10.5%（可能含平準金），試算採較穩健的8%。內扣費用約0.34%。季配。" },
+      { code: "00878", name: "國泰永續高股息", type: "高股息", ret: 0.10, yld: 0.07, fee: 0.0029, note: "2020年成立，歷史偏短且含多頭。近12個月殖利率約11.4%，試算採較穩健的7%。內扣費用約0.29%。季配。" },
+      { code: "00713", name: "元大台灣高息低波", type: "高息低波", ret: 0.09, yld: 0.06, fee: 0.0034, note: "波動較低、報酬相對穩健。近5年含息約15.5%。近12個月殖利率約6.4%。內扣費用約0.34%。季配。" },
+      { code: "00919", name: "群益台灣精選高息", type: "高股息", ret: 0.10, yld: 0.08, fee: 0.0034, note: "2022年成立，歷史很短、數據偏高。近12個月殖利率約11.9%，試算採較穩健的8%。內扣費用約0.34%。季配。" },
+      { code: "00929", name: "復華台灣科技優息", type: "科技高息", ret: 0.10, yld: 0.07, fee: 0.0033, note: "2023年成立，科技持股集中、波動較大。近12個月殖利率約12.3%，試算採較穩健的7%。內扣費用約0.33%。月配。" },
+      { code: "00692", name: "富邦公司治理", type: "公司治理", ret: 0.11, yld: 0.03, fee: 0.0019, note: "近5年含息約23%（多頭偏高）。近12個月殖利率約4.7%，試算採較接近常態的3%。台積電權重高。內扣費用約0.19%。" }
+    ];
+    const US_ETFS = [
+      { code: "VOO", name: "Vanguard S&P 500 ETF", type: "美國大型股", ret: 0.10, yld: 0.011, fee: 0.0003, note: "以S&P 500長期含息年化（約10.5%，扣費用後約10.4%）為參考。VOO成立以來數字偏高（期間較短）。殖利率約1.1%。" },
+      { code: "VTI", name: "Vanguard Total Stock Market ETF", type: "美國全市場", ret: 0.095, yld: 0.011, fee: 0.0003, note: "成立以來含息年化約9.5%–9.7%。涵蓋全美上市股票。殖利率約1.1%。" },
+      { code: "QQQ", name: "Invesco QQQ Trust", type: "那斯達克100", ret: 0.105, yld: 0.005, fee: 0.0018, note: "成立以來含息年化約10.7%（含2000年前後科技泡沫）。科技權重高、波動較大。殖利率約0.5%。" },
+      { code: "SPY", name: "SPDR S&P 500 ETF Trust", type: "美國大型股", ret: 0.10, yld: 0.011, fee: 0.0009, note: "與VOO追蹤同一指數（S&P 500），費用略高。長期參考與VOO相同。" },
+      { code: "VT", name: "Vanguard Total World Stock ETF", type: "全球股市", ret: 0.085, yld: 0.017, fee: 0.0006, note: "成立以來含息年化約8.9%。一次涵蓋已開發與新興市場。殖利率約1.7%。" },
+      { code: "SCHD", name: "Schwab U.S. Dividend Equity ETF", type: "美國高股息", ret: 0.10, yld: 0.033, fee: 0.0006, note: "成立以來約13%（期間含多頭、偏高）；本表採長期股息成長股參考約10%。殖利率約3.3%。" },
+      { code: "VYM", name: "Vanguard High Dividend Yield ETF", type: "美國高股息", ret: 0.09, yld: 0.023, fee: 0.0004, note: "成立以來含息年化約9.1%。殖利率約2.3%。" },
+      { code: "BND", name: "Vanguard Total Bond Market ETF", type: "美國債券", ret: 0.04, yld: 0.041, fee: 0.0003, note: "債券未來報酬較接近殖利率。成立以來年化約3%（含升息期間）。本表以目前殖利率約4%為總報酬參考。" }
+    ];
+
+    function calculate({ principal, monthly, years, reinvest, growth, totalReturn, yieldRate }) {
+      const rEff = reinvest ? totalReturn : (totalReturn - yieldRate);
+      const i = (rEff === 0) ? 0 : (Math.pow(1 + rEff, 1 / 12) - 1);
+      const rows = [];
+      let start = principal;
+      let cumDiv = 0;
+      for (let y = 1; y <= years; y++) {
+        const contrib = 12 * monthly * Math.pow(1 + growth, y - 1);
+        const cumPrincipal = growth === 0
+          ? principal + 12 * monthly * y
+          : principal + 12 * monthly * (Math.pow(1 + growth, y) - 1) / growth;
+        const endPort = (i === 0)
+          ? start + contrib
+          : start * Math.pow(1 + i, 12) + (contrib / 12) * ((Math.pow(1 + i, 12) - 1) / i);
+        const divYear = ((start + endPort) / 2) * yieldRate;
+        cumDiv += divYear;
+        const totalAssets = reinvest ? endPort : endPort + cumDiv;
+        rows.push({ year: y, contrib, cumPrincipal, divYear, cumDiv, endPort, totalAssets, gain: totalAssets - cumPrincipal });
+        start = endPort;
+      }
+      const last = rows[rows.length - 1];
+      return {
+        finalAssets: last.totalAssets,
+        principal: last.cumPrincipal,
+        gain: last.gain,
+        multiple: last.cumPrincipal ? last.totalAssets / last.cumPrincipal : 0,
+        rows
+      };
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const state = { market: "台灣", reinvest: true };
+    let chart;
+
+    function etfList() { return state.market === "台灣" ? TW_ETFS : US_ETFS; }
+    function currentEtf() { return etfList().find((e) => e.code === $("etf").value) || etfList()[0]; }
+    function money(n) { return Math.round(n).toLocaleString("zh-TW"); }
+    function pct(n) { return (n * 100).toFixed(1) + "%"; }
+    function currency() { return state.market === "台灣" ? "NT$" : "US$"; }
+
+    function fillEtfOptions(preferred) {
+      const list = etfList();
+      const sel = $("etf");
+      sel.innerHTML = list.map((e) => `<option value="${e.code}">${e.code}　${e.name}</option>`).join("");
+      const hit = list.some((e) => e.code === preferred);
+      sel.value = hit ? preferred : list[0].code;
+    }
+
+    function usedReturn(etf) {
+      const raw = $("override").value;
+      if (raw !== "" && Number.isFinite(Number(raw))) return Number(raw) / 100;
+      return etf.ret;
+    }
+
+    function readInputs() {
+      const etf = currentEtf();
+      const years = Math.min(50, Math.max(1, Math.round(Number($("years").value) || 1)));
+      return {
+        etf,
+        principal: Math.max(0, Number($("principal").value) || 0),
+        monthly: Math.max(0, Number($("monthly").value) || 0),
+        years,
+        reinvest: state.reinvest,
+        growth: Math.max(0, (Number($("growth").value) || 0) / 100),
+        totalReturn: usedReturn(etf),
+        yieldRate: etf.yld
+      };
+    }
+
+    function render() {
+      const input = readInputs();
+      const etf = input.etf;
+      $("autoReturn").textContent = pct(etf.ret);
+      $("autoYield").textContent = pct(etf.yld);
+      $("etfMeta").textContent = `${etf.name}（${etf.type}）　內扣費用約 ${ (etf.fee * 100).toFixed(2) }%`;
+      $("etfNote").innerHTML = `<p><strong>${etf.code} ${etf.name}</strong>　${etf.note}</p>`;
+      document.querySelectorAll("[data-ccy]").forEach((el) => { el.textContent = currency(); });
+
+      if (!(input.principal >= 0) || input.years < 1) return;
+      const out = calculate(input);
+      $("rAssets").textContent = money(out.finalAssets);
+      $("rPrincipal").textContent = money(out.principal);
+      $("rGain").textContent = money(out.gain);
+      $("rMultiple").textContent = out.multiple.toFixed(2) + " 倍";
+
+      $("tbody").innerHTML = out.rows.map((r) => `<tr>
+        <td>${r.year}</td>
+        <td>${money(r.contrib)}</td>
+        <td>${money(r.cumPrincipal)}</td>
+        <td>${money(r.divYear)}</td>
+        <td>${money(r.cumDiv)}</td>
+        <td>${money(r.endPort)}</td>
+        <td>${money(r.totalAssets)}</td>
+        <td>${money(r.gain)}</td>
+      </tr>`).join("");
+
+      const labels = out.rows.map((r) => r.year);
+      const assets = out.rows.map((r) => Math.round(r.totalAssets));
+      const prin = out.rows.map((r) => Math.round(r.cumPrincipal));
+      if (!chart) {
+        chart = new Chart($("chart"), {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              { label: "年底總資產", data: assets, borderColor: "#1f4e78", backgroundColor: "rgba(31,78,120,0.12)", fill: true, tension: 0.2, pointRadius: 0, borderWidth: 2 },
+              { label: "累計本金", data: prin, borderColor: "#c45c26", backgroundColor: "transparent", tension: 0.2, pointRadius: 0, borderWidth: 2 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: { legend: { position: "bottom" } },
+            scales: {
+              x: { title: { display: true, text: "年" }, grid: { display: false } },
+              y: { ticks: { callback: (v) => Number(v).toLocaleString("zh-TW") }, grid: { color: "#edf0f3" } }
+            }
+          }
+        });
+      } else {
+        chart.data.labels = labels;
+        chart.data.datasets[0].data = assets;
+        chart.data.datasets[1].data = prin;
+        chart.update("none");
+      }
+      syncUrl();
+    }
+
+    function syncUrl() {
+      const p = new URLSearchParams();
+      p.set("m", state.market === "美國" ? "us" : "tw");
+      p.set("etf", $("etf").value);
+      p.set("p", $("principal").value);
+      p.set("c", $("monthly").value);
+      p.set("y", $("years").value);
+      p.set("r", state.reinvest ? "1" : "0");
+      p.set("g", $("growth").value || "0");
+      if ($("override").value !== "") p.set("o", $("override").value);
+      const qs = p.toString();
+      const next = `${location.pathname}${qs ? "?" + qs : ""}${location.hash}`;
+      history.replaceState(null, "", next);
+    }
+
+    function applyParams() {
+      const q = new URLSearchParams(location.search);
+      if (q.get("m") === "us") state.market = "美國";
+      if (q.get("m") === "tw") state.market = "台灣";
+      $("mTw").classList.toggle("active", state.market === "台灣");
+      $("mUs").classList.toggle("active", state.market === "美國");
+      fillEtfOptions(q.get("etf"));
+      if (q.has("p")) $("principal").value = q.get("p");
+      if (q.has("c")) $("monthly").value = q.get("c");
+      if (q.has("y")) $("years").value = q.get("y");
+      if (q.get("r") === "0") state.reinvest = false;
+      if (q.get("r") === "1") state.reinvest = true;
+      $("reYes").classList.toggle("active", state.reinvest);
+      $("reNo").classList.toggle("active", !state.reinvest);
+      if (q.has("g")) $("growth").value = q.get("g");
+      if (q.has("o")) $("override").value = q.get("o");
+    }
+
+    function bindSeg(ids, onPick) {
+      ids.forEach((id) => {
+        $(id).addEventListener("click", () => onPick($(id)));
+      });
+    }
+
+    bindSeg(["mTw", "mUs"], (btn) => {
+      state.market = btn.dataset.market;
+      $("mTw").classList.toggle("active", state.market === "台灣");
+      $("mUs").classList.toggle("active", state.market === "美國");
+      fillEtfOptions($("etf").value);
+      render();
+    });
+    bindSeg(["reYes", "reNo"], (btn) => {
+      state.reinvest = btn.dataset.reinvest === "1";
+      $("reYes").classList.toggle("active", state.reinvest);
+      $("reNo").classList.toggle("active", !state.reinvest);
+      render();
+    });
+
+    ["etf", "principal", "monthly", "years", "growth", "override"].forEach((id) => {
+      $(id).addEventListener("input", render);
+      $(id).addEventListener("change", render);
+    });
+
+    $("shareBtn").addEventListener("click", async () => {
+      syncUrl();
+      const url = location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        prompt("請複製這段分享連結：", url);
+      }
+      const btn = $("shareBtn");
+      const old = btn.textContent;
+      btn.textContent = "已複製";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1600);
+    });
+
+    applyParams();
+    if (!$("etf").options.length) fillEtfOptions("0050");
+    render();
+  </script>
+</body>
+</html>
