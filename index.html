@@ -207,20 +207,39 @@
     }
     tbody tr:nth-child(even) { background: #f6f7f9; }
     tbody tr:hover { background: #eef6fb; }
-    details.notes {
-      margin-top: 16px;
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 14px 16px;
+    details.etf-info {
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f7f9fb;
     }
-    details.notes summary {
+    details.etf-info summary {
       cursor: pointer;
-      font-weight: 700;
+      padding: 10px 12px;
+      font-weight: 500;
       color: var(--navy);
+      font-size: 0.9rem;
     }
-    .note-list { margin-top: 10px; font-size: 0.86rem; color: var(--muted); }
-    .note-list p { margin: 0 0 8px; }
+    .etf-panel { padding: 0 12px 12px; font-size: 0.86rem; }
+    .etf-panel dl {
+      display: grid;
+      grid-template-columns: 6.5em 1fr;
+      gap: 6px 10px;
+      margin: 0;
+    }
+    .etf-panel dt { color: var(--muted); }
+    .etf-panel dd { margin: 0; word-break: break-word; }
+    .etf-panel .blurb,
+    .etf-panel .note {
+      grid-column: 1 / -1;
+      margin: 4px 0 0;
+      line-height: 1.55;
+    }
+    .etf-panel .blurb { color: var(--ink); }
+    .etf-panel .note { color: var(--muted); }
+    @media (max-width: 520px) {
+      .etf-panel dl { grid-template-columns: 5.5em 1fr; }
+    }
     footer {
       margin-top: 22px;
       color: var(--muted);
@@ -267,7 +286,10 @@
         <div class="field">
           <label for="etf">ETF</label>
           <select id="etf"></select>
-          <div class="etf-meta" id="etfMeta"></div>
+          <details class="etf-info" id="etfInfo">
+            <summary>ETF 說明</summary>
+            <div class="etf-panel" id="etfDetails"></div>
+          </details>
         </div>
 
         <div class="row-2">
@@ -365,10 +387,6 @@
       </table>
     </section>
 
-    <details class="notes">
-      <summary>目前 ETF 的參考說明</summary>
-      <div class="note-list" id="etfNote"></div>
-    </details>
 
     <footer>
       以月複利估算。配息再投入時用年化總報酬；不投入時，帳戶以「總報酬 − 殖利率」成長，配息以現金累積並計入最終資產。僅供學習與規劃參考。
@@ -377,27 +395,65 @@
 
   <script>
     const TW_ETFS = [
-      { code: "0050", name: "元大台灣50", type: "市值型", ret: 0.12, yld: 0.017, fee: 0.0010, note: "長期試算參考。近10年含息年化約21%（近年多頭偏高），成立以來約14%。近12個月殖利率約1.7%。內扣費用約0.10%。" },
-      { code: "006208", name: "富邦台50", type: "市值型", ret: 0.12, yld: 0.025, fee: 0.0014, note: "與0050追蹤同一指數（臺灣50）。成立較晚、歷史含近年多頭。近12個月殖利率偏高（約4.2%，含較大配息），試算殖利率採較接近常態的2.5%。內扣費用約0.14%。" },
-      { code: "0056", name: "元大高股息", type: "高股息", ret: 0.10, yld: 0.08, fee: 0.0034, note: "成立以來含息年化約10%，近10年約15%。近12個月殖利率約10.5%（可能含平準金），試算採較穩健的8%。內扣費用約0.34%。季配。" },
-      { code: "00878", name: "國泰永續高股息", type: "高股息", ret: 0.10, yld: 0.07, fee: 0.0029, note: "2020年成立，歷史偏短且含多頭。近12個月殖利率約11.4%，試算採較穩健的7%。內扣費用約0.29%。季配。" },
-      { code: "00713", name: "元大台灣高息低波", type: "高息低波", ret: 0.09, yld: 0.06, fee: 0.0034, note: "波動較低、報酬相對穩健。近5年含息約15.5%。近12個月殖利率約6.4%。內扣費用約0.34%。季配。" },
-      { code: "00919", name: "群益台灣精選高息", type: "高股息", ret: 0.10, yld: 0.08, fee: 0.0034, note: "2022年成立，歷史很短、數據偏高。近12個月殖利率約11.9%，試算採較穩健的8%。內扣費用約0.34%。季配。" },
-      { code: "00929", name: "復華台灣科技優息", type: "科技高息", ret: 0.10, yld: 0.07, fee: 0.0033, note: "2023年成立，科技持股集中、波動較大。近12個月殖利率約12.3%，試算採較穩健的7%。內扣費用約0.33%。月配。" },
-      { code: "00692", name: "富邦公司治理", type: "公司治理", ret: 0.11, yld: 0.03, fee: 0.0019, note: "近5年含息約23%（多頭偏高）。近12個月殖利率約4.7%，試算採較接近常態的3%。台積電權重高。內扣費用約0.19%。" },
-      { code: "00881", name: "國泰台灣科技龍頭", type: "科技主題", ret: 0.11, yld: 0.04, fee: 0.0044, note: "交易簡稱國泰台灣5G+，原名國泰台灣5G PLUS。2020/12上市，追蹤科技龍頭／通訊相關指數，科技持股集中。近3–5年報酬偏高（受惠科技多頭），本表採較保守之長期試算參考11%。近12個月殖利率約18%（配息偏高，可能含平準金），試算採較接近常態的4%。半年配。內扣費用約0.44%（經理費0.40%+保管費0.035%）。" },
-      { code: "00980A", name: "野村臺灣智慧優選主動式ETF", type: "主動式", ret: 0.10, yld: 0.03, fee: 0.0079, note: "2025/5/5上市，為全台首檔主動式ETF，尚無長期歷史，本表數字為估計。年化報酬採接近台股市值型的保守估計10%。配息為季配（來源可能為收益平準金）；成立時間短，近期殖利率波動大，不宜直接採用，試算採3%。內扣費用約0.79%（經理費0.75%+保管費0.035%）。績效指標為發行量加權股價報酬指數，但不追蹤指數。" },
-      { code: "2330", name: "台積電", type: "個股", ret: 0.12, yld: 0.015, fee: 0.0, note: "此為上市個股，不是ETF，單一公司風險明顯高於ETF。近10年含息年化約29%（近年多頭偏高），本表採較保守之長期試算參考12%。近12個月現金殖利率約1.1%–1.2%，試算採1.5%。無ETF內扣費用，但買賣有手續費與證交稅，本試算未計入。季配。" }
+      { code: "0050", name: "元大台灣50", type: "市值型", ret: 0.12, yld: 0.017, fee: 0.0010, freq: "半年配",
+        invests: "投資台灣上市市值最大的 50 家公司，大致跟著台股大盤走。",
+        note: "長期試算參考。近10年含息年化約21%（近年多頭偏高），成立以來約14%。近12個月殖利率約1.7%。內扣費用約0.10%。" },
+      { code: "006208", name: "富邦台50", type: "市值型", ret: 0.12, yld: 0.025, fee: 0.0014, freq: "半年配",
+        invests: "同樣追蹤臺灣50指數，成分與 0050 幾乎相同，主要差異在費用與配息時點。",
+        note: "與0050追蹤同一指數（臺灣50）。成立較晚、歷史含近年多頭。近12個月殖利率偏高（約4.2%，含較大配息），試算殖利率採較接近常態的2.5%。內扣費用約0.14%。" },
+      { code: "0056", name: "元大高股息", type: "高股息", ret: 0.10, yld: 0.08, fee: 0.0034, freq: "季配",
+        invests: "從台股中挑選預期現金股利較高的公司，走高股息路線。",
+        note: "成立以來含息年化約10%，近10年約15%。近12個月殖利率約10.5%（可能含平準金），試算採較穩健的8%。內扣費用約0.34%。季配。" },
+      { code: "00878", name: "國泰永續高股息", type: "高股息", ret: 0.10, yld: 0.07, fee: 0.0029, freq: "季配",
+        invests: "挑選同時符合永續（ESG）條件與高股息的台灣公司。",
+        note: "2020年成立，歷史偏短且含多頭。近12個月殖利率約11.4%，試算採較穩健的7%。內扣費用約0.29%。季配。" },
+      { code: "00713", name: "元大台灣高息低波", type: "高息低波", ret: 0.09, yld: 0.06, fee: 0.0034, freq: "季配",
+        invests: "挑選股息較高、價格波動相對較低的台灣公司。",
+        note: "波動較低、報酬相對穩健。近5年含息約15.5%。近12個月殖利率約6.4%。內扣費用約0.34%。季配。" },
+      { code: "00919", name: "群益台灣精選高息", type: "高股息", ret: 0.10, yld: 0.08, fee: 0.0034, freq: "季配",
+        invests: "從台股中精選高股息標的，追求較穩定的配息。",
+        note: "2022年成立，歷史很短、數據偏高。近12個月殖利率約11.9%，試算採較穩健的8%。內扣費用約0.34%。季配。" },
+      { code: "00929", name: "復華台灣科技優息", type: "科技高息", ret: 0.10, yld: 0.07, fee: 0.0033, freq: "月配",
+        invests: "主要投資台灣科技相關、股息較高的公司，波動可能較大。",
+        note: "2023年成立，科技持股集中、波動較大。近12個月殖利率約12.3%，試算採較穩健的7%。內扣費用約0.33%。月配。" },
+      { code: "00692", name: "富邦公司治理", type: "公司治理", ret: 0.11, yld: 0.03, fee: 0.0019, freq: "半年配",
+        invests: "投資公司治理評鑑較優的台灣公司，其中台積電權重通常很高。",
+        note: "近5年含息約23%（多頭偏高）。近12個月殖利率約4.7%，試算採較接近常態的3%。台積電權重高。內扣費用約0.19%。" },
+      { code: "00881", name: "國泰台灣科技龍頭", type: "科技主題", ret: 0.11, yld: 0.04, fee: 0.0044, freq: "半年配",
+        invests: "投資台灣科技龍頭與通訊、5G 相關產業鏈公司。",
+        note: "交易簡稱國泰台灣5G+，原名國泰台灣5G PLUS。2020/12上市，追蹤科技龍頭／通訊相關指數，科技持股集中。近3–5年報酬偏高（受惠科技多頭），本表採較保守之長期試算參考11%。近12個月殖利率約18%（配息偏高，可能含平準金），試算採較接近常態的4%。半年配。內扣費用約0.44%（經理費0.40%+保管費0.035%）。" },
+      { code: "00980A", name: "野村臺灣智慧優選主動式ETF", type: "主動式", ret: 0.10, yld: 0.03, fee: 0.0079, freq: "季配",
+        invests: "由經理人主動挑選台灣具成長性與配息能力的優質股票，不追蹤固定指數。",
+        note: "2025/5/5上市，為全台首檔主動式ETF，尚無長期歷史，本表數字為估計。年化報酬採接近台股市值型的保守估計10%。配息為季配（來源可能為收益平準金）；成立時間短，近期殖利率波動大，不宜直接採用，試算採3%。內扣費用約0.79%（經理費0.75%+保管費0.035%）。績效指標為發行量加權股價報酬指數，但不追蹤指數。" },
+      { code: "2330", name: "台積電", type: "個股", ret: 0.12, yld: 0.015, fee: 0.0, freq: "季配",
+        invests: "只投資台積電這一檔股票，不是分散持有的 ETF。",
+        note: "此為上市個股，不是ETF，單一公司風險明顯高於ETF。近10年含息年化約29%（近年多頭偏高），本表採較保守之長期試算參考12%。近12個月現金殖利率約1.1%–1.2%，試算採1.5%。無ETF內扣費用，但買賣有手續費與證交稅，本試算未計入。季配。" }
     ];
     const US_ETFS = [
-      { code: "VOO", name: "Vanguard S&P 500 ETF", type: "美國大型股", ret: 0.10, yld: 0.011, fee: 0.0003, note: "以S&P 500長期含息年化（約10.5%，扣費用後約10.4%）為參考。VOO成立以來數字偏高（期間較短）。殖利率約1.1%。" },
-      { code: "VTI", name: "Vanguard Total Stock Market ETF", type: "美國全市場", ret: 0.095, yld: 0.011, fee: 0.0003, note: "成立以來含息年化約9.5%–9.7%。涵蓋全美上市股票。殖利率約1.1%。" },
-      { code: "QQQ", name: "Invesco QQQ Trust", type: "那斯達克100", ret: 0.105, yld: 0.005, fee: 0.0018, note: "成立以來含息年化約10.7%（含2000年前後科技泡沫）。科技權重高、波動較大。殖利率約0.5%。" },
-      { code: "SPY", name: "SPDR S&P 500 ETF Trust", type: "美國大型股", ret: 0.10, yld: 0.011, fee: 0.0009, note: "與VOO追蹤同一指數（S&P 500），費用略高。長期參考與VOO相同。" },
-      { code: "VT", name: "Vanguard Total World Stock ETF", type: "全球股市", ret: 0.085, yld: 0.017, fee: 0.0006, note: "成立以來含息年化約8.9%。一次涵蓋已開發與新興市場。殖利率約1.7%。" },
-      { code: "SCHD", name: "Schwab U.S. Dividend Equity ETF", type: "美國高股息", ret: 0.10, yld: 0.033, fee: 0.0006, note: "成立以來約13%（期間含多頭、偏高）；本表採長期股息成長股參考約10%。殖利率約3.3%。" },
-      { code: "VYM", name: "Vanguard High Dividend Yield ETF", type: "美國高股息", ret: 0.09, yld: 0.023, fee: 0.0004, note: "成立以來含息年化約9.1%。殖利率約2.3%。" },
-      { code: "BND", name: "Vanguard Total Bond Market ETF", type: "美國債券", ret: 0.04, yld: 0.041, fee: 0.0003, note: "債券未來報酬較接近殖利率。成立以來年化約3%（含升息期間）。本表以目前殖利率約4%為總報酬參考。" }
+      { code: "VOO", name: "Vanguard S&P 500 ETF", type: "美國大型股", ret: 0.10, yld: 0.011, fee: 0.0003, freq: "季配",
+        invests: "追蹤美國 S&P 500，一次持有約 500 家大型美國公司。",
+        note: "以S&P 500長期含息年化（約10.5%，扣費用後約10.4%）為參考。VOO成立以來數字偏高（期間較短）。殖利率約1.1%。" },
+      { code: "VTI", name: "Vanguard Total Stock Market ETF", type: "美國全市場", ret: 0.095, yld: 0.011, fee: 0.0003, freq: "季配",
+        invests: "涵蓋幾乎整個美國股市，從大型到小型公司都包含。",
+        note: "成立以來含息年化約9.5%–9.7%。涵蓋全美上市股票。殖利率約1.1%。" },
+      { code: "QQQ", name: "Invesco QQQ Trust", type: "那斯達克100", ret: 0.105, yld: 0.005, fee: 0.0018, freq: "季配",
+        invests: "追蹤那斯達克 100，科技與成長股比重很高。",
+        note: "成立以來含息年化約10.7%（含2000年前後科技泡沫）。科技權重高、波動較大。殖利率約0.5%。" },
+      { code: "SPY", name: "SPDR S&P 500 ETF Trust", type: "美國大型股", ret: 0.10, yld: 0.011, fee: 0.0009, freq: "季配",
+        invests: "同樣追蹤 S&P 500，和 VOO 投資內容相近，費用略高。",
+        note: "與VOO追蹤同一指數（S&P 500），費用略高。長期參考與VOO相同。" },
+      { code: "VT", name: "Vanguard Total World Stock ETF", type: "全球股市", ret: 0.085, yld: 0.017, fee: 0.0006, freq: "季配",
+        invests: "一次投資全球已開發與新興市場的股票。",
+        note: "成立以來含息年化約8.9%。一次涵蓋已開發與新興市場。殖利率約1.7%。" },
+      { code: "SCHD", name: "Schwab U.S. Dividend Equity ETF", type: "美國高股息", ret: 0.10, yld: 0.033, fee: 0.0006, freq: "季配",
+        invests: "挑選美國品質較好、能持續配息的公司。",
+        note: "成立以來約13%（期間含多頭、偏高）；本表採長期股息成長股參考約10%。殖利率約3.3%。" },
+      { code: "VYM", name: "Vanguard High Dividend Yield ETF", type: "美國高股息", ret: 0.09, yld: 0.023, fee: 0.0004, freq: "季配",
+        invests: "投資美國股息殖利率較高的公司。",
+        note: "成立以來含息年化約9.1%。殖利率約2.3%。" },
+      { code: "BND", name: "Vanguard Total Bond Market ETF", type: "美國債券", ret: 0.04, yld: 0.041, fee: 0.0003, freq: "月配",
+        invests: "投資美國投資級債券市場，波動通常低於股票。",
+        note: "債券未來報酬較接近殖利率。成立以來年化約3%（含升息期間）。本表以目前殖利率約4%為總報酬參考。" }
     ];
 
     function calculate({ principal, monthly, years, reinvest, growth, totalReturn, yieldRate }) {
@@ -474,8 +530,17 @@
       const etf = input.etf;
       $("autoReturn").textContent = pct(etf.ret);
       $("autoYield").textContent = pct(etf.yld);
-      $("etfMeta").textContent = `${etf.name}（${etf.type}）　內扣費用約 ${ (etf.fee * 100).toFixed(2) }%`;
-      $("etfNote").innerHTML = `<p><strong>${etf.code} ${etf.name}</strong>　${etf.note}</p>`;
+      const feeText = etf.fee === 0 ? "無（此為個股，沒有 ETF 內扣費用）" : (etf.fee * 100).toFixed(2) + "%";
+      $("etfDetails").innerHTML = `<dl>
+        <dt>完整名稱</dt><dd>${etf.code}　${etf.name}</dd>
+        <dt>類型</dt><dd>${etf.type}</dd>
+        <dt>參考年化報酬</dt><dd>${pct(etf.ret)}</dd>
+        <dt>參考殖利率</dt><dd>${pct(etf.yld)}</dd>
+        <dt>內扣費用率</dt><dd>${feeText}</dd>
+        <dt>配息頻率</dt><dd>${etf.freq || "—"}</dd>
+        <dd class="blurb">${etf.invests || ""}</dd>
+        <dd class="note">${etf.note || ""}</dd>
+      </dl>`;
       document.querySelectorAll("[data-ccy]").forEach((el) => { el.textContent = currency(); });
 
       if (!(input.principal >= 0) || input.years < 1) return;
