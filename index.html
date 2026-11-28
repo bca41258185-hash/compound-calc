@@ -173,6 +173,7 @@
       background: var(--result);
       border-radius: 12px;
       padding: 12px 14px;
+      border: 1px solid transparent;
     }
     .stat.span { grid-column: 1 / -1; }
     .stat .k { font-size: 0.8rem; color: var(--muted); }
@@ -185,8 +186,14 @@
     .stat .v.gain { color: var(--gain); }
     .chart-box { position: relative; height: 280px; }
 
-    .results.is-warn .alert-stat { background: #fdecea; }
-    .results.is-warn .alert-stat .v { color: #b42318 !important; }
+    #resultSection.is-warn #resultTitle,
+    #resultSection.is-warn #resultTitle [data-ccy] { color: #b42318; }
+    #resultSection.is-warn .stat {
+      background: #fdecea;
+      border: 1px solid #e07070;
+    }
+    #resultSection.is-warn .stat .k,
+    #resultSection.is-warn .stat .v { color: #b42318 !important; }
     .result-warn {
       background: #fdecea;
       color: #b42318;
@@ -296,7 +303,7 @@
     </header>
 
     <div class="disclaimer">
-      以下預設年化報酬為最長可用期間的含息年化（成立以來）。多數來自 Yahoo Finance 還原收盤價；0050 因 Yahoo 在 2014-01-02 有誤植斷裂，改用證交所除權息還原（至 2026-10-30）再銜接 Yahoo 至 2026-11-27。殖利率為近12個月實際配息÷收盤價，資料截至 2026-11-27。歷史數字不是未來報酬的保證，也不構成投資建議。短歷史的年化可能偏高；高股息殖利率可能含收益平準金，且會變動。未考量稅務、買賣手續費、匯率（美股以美元試算）、通膨與市場大跌。
+      以下預設年化報酬為發行機構或證交所公布的最長期間含息年化（成立以來）。若官方只公布累積報酬，已依該數字與成立期間換算年化。殖利率優先採用官方公布名稱（年化配息率、SEC yield 或證交所殖利率）；若發行人未公布標準化殖利率，才暫留近12個月配息÷收盤並在說明中註明非官方。各檔資料日期與來源見「ETF 說明」。歷史數字不是未來報酬的保證，也不構成投資建議。短歷史的年化可能偏高；高股息配息率可能含收益平準金，且會變動。未考量稅務、買賣手續費、匯率（美股以美元試算）、通膨與市場大跌。
     </div>
 
     <div class="grid">
@@ -370,7 +377,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="resultTitle">
+      <section class="card" id="resultSection" aria-labelledby="resultTitle">
         <h2 id="resultTitle">試算結果（金額單位：<span data-ccy>NT$</span>）</h2>
         <div class="results" id="resultCards">
           <div class="stat span alert-stat">
@@ -393,7 +400,7 @@
         <div class="result-warn" id="resultWarn" hidden></div>
         <details class="rules-box" id="rulesBox">
           <summary>過度樂觀提示規則</summary>
-          <p>當符合下列任一條件時，最終資產、總獲利與報酬倍數會改以紅字、淺紅底顯示：</p>
+          <p>當符合下列任一條件時，整個試算結果區（含標題與累計投入本金）會改以紅字、淺紅底與紅框顯示：</p>
           <ol>
             <li data-rule="1">採用的年化報酬率超過 9%</li>
             <li data-rule="2">可用歷史資料少於 5 年</li>
@@ -427,147 +434,166 @@
 
 
     <footer>
-      以月複利估算。結果數字以配息再投入計算；圖中「配息花掉」線為配息全部花掉、不計入資產的對照。符合過度樂觀提示規則時，最終資產、總獲利與報酬倍數會改以紅字顯示。僅供學習與規劃參考，過去績效不代表未來報酬。
+      以月複利估算。結果數字以配息再投入計算；圖中「配息花掉」線為配息全部花掉、不計入資產的對照。符合過度樂觀提示規則時，整個試算結果區會改以紅字、淺紅底與紅框顯示。僅供學習與規劃參考，過去績效不代表未來報酬。
     </footer>
   </div>
 
   <script>
     const TW_ETFS = [
-      { code: "0050", name: "元大台灣50", type: "市值型", ret: 0.1386, yld: 0.0173, fee: 0.0010, freq: "半年配",
+      { code: "0050", name: "元大台灣50", type: "市值型", ret: 0.1447, yld: 0.0173, fee: 0.001, freq: "半年配",
         invests: "投資台灣上市市值最大的 50 家公司，大致跟著台股大盤走。",
-        note: "預設採用成立以來含息年化 13.86%（23.41 年，自官方上市 2003-06-30）。近5年 25.37%；近10年 21.57%。近5年／近10年仍用 Yahoo（該期間與證交所資料一致）。Yahoo 自 2009-01-02 的還原價在 2014-01-02 出現約 4 倍誤植斷裂，不宜用來算成立以來年化。近12個月殖利率 1.73%（實際配息÷收盤價）。資料截至 2026-11-27。過去績效不代表未來報酬。",
-        cagr5: 0.2537, cagr10: 0.2157, cagrInc: 0.1386,
-        first: "2003-06-30", listed: "2003-06-30",
-        defPeriod: "成立以來", dataYears: 23.41, dataDate: "2026-11-27",
-        source: "證交所除權息還原（2003-06-30 至 2026-10-30）再銜接 Yahoo 至 2026-11-27", incDetail: "13.86%（2003-06-30 起；證交所除權息還原至 2026-10-30，再銜接 Yahoo 至 2026-11-27。Yahoo 自 2009 年的還原價在 2014-01-02 有一段誤植的約 4 倍價格斷裂，故成立以來不採用 Yahoo。）" },
-      { code: "006208", name: "富邦台50", type: "市值型", ret: 0.1778, yld: 0.0415, fee: 0.0014, freq: "半年配",
+        note: "預設採用成立以來含息年化 14.47%（23.35 年，自官方成立或資料起點 2003-06-25；上市 2003-06-30）。近5年 28.81%；近10年 —。近12個月配息÷收盤（發行人官網維護中、月報未列殖利率；暫留非官方） 1.73%。內扣費用率 0.10%。官方為級距經理費 0.15%/0.10%/0.08%/0.05% 加保管費 0.03%/0.025%；未在月報單列現行總內扣，故暫留既有 0.10%。資料截至 2026-10-31，來源：元大投信月報（理柏／投信投顧公會／元大投信）（https://www.yuantafunds.com/fund/download/1066元大台灣卓越50基金月報.pdf）。NAV 含息再投入；成立以來累積 2248.26%，年化由官方累積換算。CAGR：(1+22.4826)^(1/23.35)−1=14.47%。近5年累積 254.56% → 28.81%。月報無近10年欄位。過去績效不代表未來報酬。",
+        cagr5: 0.2881, cagr10: null, cagrInc: 0.1447,
+        first: "2003-06-25", listed: "2003-06-30",
+        defPeriod: "成立以來", dataYears: 23.35, dataDate: "2026-10-31",
+        yieldLabel: "近12個月配息÷收盤（發行人官網維護中、月報未列殖利率；暫留非官方）", sourceUrl: "https://www.yuantafunds.com/fund/download/1066元大台灣卓越50基金月報.pdf",
+        source: "元大投信月報（理柏／投信投顧公會／元大投信）（2026-10-31）", incDetail: "14.47%（NAV 含息再投入；成立以來累積 2248.26%，年化由官方累積換算；成立 2003-06-25，上市 2003-06-30，資料日至 2026-10-31，約 23.35 年）" },
+      { code: "006208", name: "富邦台50", type: "市值型", ret: 0.1942, yld: 0.0415, fee: 0.0013, freq: "月配",
         invests: "同樣追蹤臺灣50指數，成分與 0050 幾乎相同，主要差異在費用與配息時點。",
-        note: "預設採用成立以來含息年化 17.78%。近5年 25.44%；近10年 21.84%；成立以來 17.78%（Yahoo 自 2012-06-22，約 14.4 年；官方上市 2012-07-17）。近12個月殖利率 4.15%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
-        cagr5: 0.2544, cagr10: 0.2184, cagrInc: 0.1778,
+        note: "預設採用成立以來含息年化 19.42%（14.36 年，自官方成立或資料起點 2012-06-22；上市 2012-07-17）。近5年 28.98%；近10年 23.08%。近12個月配息÷收盤（富邦官網無標準化殖利率欄位；暫留非官方） 4.15%。內扣費用率 0.13%。官方經理費（規模>1000億現行）0.10%＋保管費 0.03%。資料截至 2026-10-31，來源：富邦投信 ETF 投資網（https://websys.fsit.com.tw/FubonETF/Fund/Performance.aspx?stkId=006208）。NAV 含息再投入；成立以來累積 1,178.53%，年化由官方累積換算。CAGR：(1+11.7853)^(1/14.357)−1=19.42%。近5年累積 256.93% → 28.98%；近10年累積 697.22% → 23.08%。2024-11-28 起改月配。過去績效不代表未來報酬。",
+        cagr5: 0.2898, cagr10: 0.2308, cagrInc: 0.1942,
         first: "2012-06-22", listed: "2012-07-17",
-        defPeriod: "成立以來", dataYears: 14.43, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "17.78%（Yahoo 自 2012-06-22，約 14.4 年；官方上市 2012-07-17）" },
-      { code: "0056", name: "元大高股息", type: "高股息", ret: 0.0830, yld: 0.1051, fee: 0.0034, freq: "季配",
+        defPeriod: "成立以來", dataYears: 14.36, dataDate: "2026-10-31",
+        yieldLabel: "近12個月配息÷收盤（富邦官網無標準化殖利率欄位；暫留非官方）", sourceUrl: "https://websys.fsit.com.tw/FubonETF/Fund/Performance.aspx?stkId=006208",
+        source: "富邦投信 ETF 投資網（2026-10-31）", incDetail: "19.42%（NAV 含息再投入；成立以來累積 1,178.53%，年化由官方累積換算；成立 2012-06-22，上市 2012-07-17，資料日至 2026-10-31，約 14.36 年）" },
+      { code: "0056", name: "元大高股息", type: "高股息", ret: 0.1085, yld: 0.1051, fee: 0.00335, freq: "季配",
         invests: "從台股中挑選預期現金股利較高的公司，走高股息路線。",
-        note: "預設採用成立以來含息年化 8.30%。近5年 18.17%；近10年 15.37%；成立以來 8.30%（Yahoo 自 2008-01-02，約 18.9 年；官方上市 2007-12-26）。近12個月殖利率 10.51%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
-        cagr5: 0.1817, cagr10: 0.1537, cagrInc: 0.0830,
-        first: "2008-01-02", listed: "2007-12-26",
-        defPeriod: "成立以來", dataYears: 18.90, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "8.30%（Yahoo 自 2008-01-02，約 18.9 年；官方上市 2007-12-26）" },
-      { code: "00878", name: "國泰永續高股息", type: "高股息", ret: 0.1955, yld: 0.1141, fee: 0.0029, freq: "季配",
+        note: "預設採用成立以來含息年化 10.85%（18.88 年，自官方成立或資料起點 2007-12-13；上市 2007-12-26）。近5年 22.92%；近10年 —。近12個月配息÷收盤（發行人官網維護中、月報未列殖利率；暫留非官方） 10.51%。內扣費用率 0.34%。官方經理費 0.30%＋保管費 0.035%。資料截至 2026-10-31，來源：元大投信月報（https://www.yuantafunds.com/fund/download/1084元大台灣高股息基金月報.pdf）。NAV 含息再投入；成立以來累積 598.97%，年化由官方累積換算。CAGR：(1+5.9897)^(1/18.88)−1=10.85%。近5年累積 180.54% → 22.92%。月報無近10年欄位。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        cagr5: 0.2292, cagr10: null, cagrInc: 0.1085,
+        first: "2007-12-13", listed: "2007-12-26",
+        defPeriod: "成立以來", dataYears: 18.88, dataDate: "2026-10-31",
+        yieldLabel: "近12個月配息÷收盤（發行人官網維護中、月報未列殖利率；暫留非官方）", sourceUrl: "https://www.yuantafunds.com/fund/download/1084元大台灣高股息基金月報.pdf",
+        source: "元大投信月報（2026-10-31）", incDetail: "10.85%（NAV 含息再投入；成立以來累積 598.97%，年化由官方累積換算；成立 2007-12-13，上市 2007-12-26，資料日至 2026-10-31，約 18.88 年）" },
+      { code: "00878", name: "國泰永續高股息", type: "高股息", ret: 0.224, yld: 0.1555, fee: 0.0028, freq: "季配",
         invests: "挑選同時符合永續（ESG）條件與高股息的台灣公司。",
-        note: "預設採用成立以來含息年化 19.55%。近5年 19.20%；近10年 —；成立以來 19.55%（Yahoo 自 2020-07-10，約 6.4 年；官方上市 2020-07-20）。近12個月殖利率 11.41%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年；歷史偏短且含多頭。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
-        cagr5: 0.1920, cagr10: null, cagrInc: 0.1955,
+        note: "預設採用成立以來含息年化 22.40%（6.31 年，自官方成立或資料起點 2020-07-10；上市 2020-07-20）。近5年 23.01%；近10年 —。年化配息率（國泰官網 yearAllot，2026/10 配息 1.250 元） 15.55%。內扣費用率 0.28%。官方經理費（規模>50億現行）0.25%＋保管費 0.03%。資料截至 2026-10-31，來源：國泰投信官網 ETF 專頁／官方 API（https://www.cathaysite.com.tw/ETF/detail/ECN?lang=zh_TW）。NAV 含息再投入；成立以來累積 257.78%，年化由官方累積換算。CAGR：(1+2.5778)^(1/6.308)−1=22.40%。近5年累積 181.66% → 23.01%。年化配息率與近12個月殖利率定義不同。成立未滿10年；歷史偏短且含多頭。年化配息率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        cagr5: 0.2301, cagr10: null, cagrInc: 0.224,
         first: "2020-07-10", listed: "2020-07-20",
-        defPeriod: "成立以來", dataYears: 6.38, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "19.55%（Yahoo 自 2020-07-10，約 6.4 年；官方上市 2020-07-20）" },
-      { code: "00713", name: "元大台灣高息低波", type: "高息低波", ret: 0.1487, yld: 0.0638, fee: 0.0034, freq: "季配",
+        defPeriod: "成立以來", dataYears: 6.31, dataDate: "2026-10-31",
+        yieldLabel: "年化配息率（國泰官網 yearAllot，2026/10 配息 1.250 元）", sourceUrl: "https://www.cathaysite.com.tw/ETF/detail/ECN?lang=zh_TW",
+        source: "國泰投信官網 ETF 專頁／官方 API（2026-10-31）", incDetail: "22.40%（NAV 含息再投入；成立以來累積 257.78%，年化由官方累積換算；成立 2020-07-10，上市 2020-07-20，資料日至 2026-10-31，約 6.31 年）" },
+      { code: "00713", name: "元大台灣高息低波", type: "高息低波", ret: 0.1628, yld: 0.0638, fee: 0.00335, freq: "季配",
         invests: "挑選股息較高、價格波動相對較低的台灣公司。",
-        note: "預設採用成立以來含息年化 14.87%。近5年 15.62%；近10年 —；成立以來 14.87%（Yahoo 自 2017-09-19，約 9.2 年；官方上市 2017-09-27）。近12個月殖利率 6.38%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年。過去績效不代表未來報酬。",
-        cagr5: 0.1562, cagr10: null, cagrInc: 0.1487,
+        note: "預設採用成立以來含息年化 16.28%（9.11 年，自官方成立或資料起點 2017-09-19；上市 2017-09-27）。近5年 18.22%；近10年 —。近12個月配息÷收盤（發行人官網維護中、月報未列殖利率；暫留非官方） 6.38%。內扣費用率 0.34%。官方經理費級距 0.45%/0.35%/0.30%＋保管費 0.035%；現採較常見之 0.30%+0.035%。資料截至 2026-10-31，來源：元大投信月報（https://www.yuantafunds.com/fund/download/1164元大台灣高股息低波動ETF證券投資信託基金月報.pdf）。NAV 含息再投入；成立以來累積 295.41%，年化由官方累積換算。CAGR：(1+2.9541)^(1/9.11)−1=16.28%。近5年累積 130.88% → 18.22%。成立未滿10年。成立未滿10年。過去績效不代表未來報酬。",
+        cagr5: 0.1822, cagr10: null, cagrInc: 0.1628,
         first: "2017-09-19", listed: "2017-09-27",
-        defPeriod: "成立以來", dataYears: 9.19, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "14.87%（Yahoo 自 2017-09-19，約 9.2 年；官方上市 2017-09-27）" },
-      { code: "00919", name: "群益台灣精選高息", type: "高股息", ret: 0.2907, yld: 0.1191, fee: 0.0034, freq: "季配",
+        defPeriod: "成立以來", dataYears: 9.11, dataDate: "2026-10-31",
+        yieldLabel: "近12個月配息÷收盤（發行人官網維護中、月報未列殖利率；暫留非官方）", sourceUrl: "https://www.yuantafunds.com/fund/download/1164元大台灣高股息低波動ETF證券投資信託基金月報.pdf",
+        source: "元大投信月報（2026-10-31）", incDetail: "16.28%（NAV 含息再投入；成立以來累積 295.41%，年化由官方累積換算；成立 2017-09-19，上市 2017-09-27，資料日至 2026-10-31，約 9.11 年）" },
+      { code: "00919", name: "群益台灣精選高息", type: "高股息", ret: 0.339, yld: 0.1191, fee: 0.00335, freq: "季配",
         invests: "從台股中精選高股息標的，追求較穩定的配息。",
-        note: "預設採用成立以來含息年化 29.07%。近5年 —；近10年 —；成立以來 29.07%（Yahoo 自 2022-10-13，約 4.1 年；官方上市 2022-10-20）。近12個月殖利率 11.91%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿5年，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
-        cagr5: null, cagr10: null, cagrInc: 0.2907,
+        note: "預設採用成立以來含息年化 33.90%（4.05 年，自官方成立或資料起點 2022-10-13；上市 2022-10-20）。近5年 —；近10年 —。近12個月配息÷收盤（官方公布的是隨股價變動的「年化配息率」區間，未採用單一推估；暫留非官方） 11.91%。內扣費用率 0.34%。官方經理費 0.30%＋保管費 0.035%。公開說明書另列 2025 總費用率 0.69%。資料截至 2026-10-31，來源：群益投信（https://www.capitalfund.com.tw/etf/product/detail/195/trend）。群益官網成立至今累積 226.15%（含息），年化由官方累積換算。CAGR：(1+2.2615)^(1/4.05)−1=33.90%。成立未滿5年。官方年化配息率為區間，故殖利率暫留近12個月數字。成立未滿5年，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        cagr5: null, cagr10: null, cagrInc: 0.339,
         first: "2022-10-13", listed: "2022-10-20",
-        defPeriod: "成立以來", dataYears: 4.12, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "29.07%（Yahoo 自 2022-10-13，約 4.1 年；官方上市 2022-10-20）" },
-      { code: "00929", name: "復華台灣科技優息", type: "科技高息", ret: 0.2233, yld: 0.1232, fee: 0.0033, freq: "月配",
+        defPeriod: "成立以來", dataYears: 4.05, dataDate: "2026-10-31",
+        yieldLabel: "近12個月配息÷收盤（官方公布的是隨股價變動的「年化配息率」區間，未採用單一推估；暫留非官方）", sourceUrl: "https://www.capitalfund.com.tw/etf/product/detail/195/trend",
+        source: "群益投信（2026-10-31）", incDetail: "33.90%（群益官網成立至今累積 226.15%（含息），年化由官方累積換算；成立 2022-10-13，上市 2022-10-20，資料日至 2026-10-31，約 4.05 年）" },
+      { code: "00929", name: "復華台灣科技優息", type: "科技高息", ret: 0.2853, yld: 0.1232, fee: 0.0033, freq: "月配",
         invests: "主要投資台灣科技相關、股息較高的公司，波動可能較大。",
-        note: "預設採用成立以來含息年化 22.33%。近5年 —；近10年 —；成立以來 22.33%（Yahoo 自 2023-06-01，約 3.5 年；官方上市 2023-06-09）。近12個月殖利率 12.32%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿5年，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
-        cagr5: null, cagr10: null, cagrInc: 0.2233,
+        note: "預設採用成立以來含息年化 28.53%（3.49 年，自官方成立或資料起點 2023-06-01；上市 2023-06-09）。近5年 —；近10年 —。近12個月配息÷收盤（官方「年化配息率」需以單月配息推估，淨值口徑不一致故未採用；暫留非官方） 12.32%。內扣費用率 0.33%。官方經理費 0.30%–0.35%、保管費 0.03%–0.0425%；現行單一代碼未公布，暫留既有 0.33%。資料截至 2026-11-27，來源：復華投信（https://www.fhtrust.com.tw/ETF/etf_detail/ETF21）。復華官網成立以來累積 140.16%（含息），年化由官方累積換算。CAGR：(1+1.4016)^(1/3.49)−1=28.53%。成立未滿5年。成立未滿5年，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        cagr5: null, cagr10: null, cagrInc: 0.2853,
         first: "2023-06-01", listed: "2023-06-09",
         defPeriod: "成立以來", dataYears: 3.49, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "22.33%（Yahoo 自 2023-06-01，約 3.5 年；官方上市 2023-06-09）" },
-      { code: "00692", name: "富邦公司治理", type: "公司治理", ret: 0.2078, yld: 0.0465, fee: 0.0019, freq: "半年配",
+        yieldLabel: "近12個月配息÷收盤（官方「年化配息率」需以單月配息推估，淨值口徑不一致故未採用；暫留非官方）", sourceUrl: "https://www.fhtrust.com.tw/ETF/etf_detail/ETF21",
+        source: "復華投信（2026-11-27）", incDetail: "28.53%（復華官網成立以來累積 140.16%（含息），年化由官方累積換算；成立 2023-06-01，上市 2023-06-09，資料日至 2026-11-27，約 3.49 年）" },
+      { code: "00692", name: "富邦公司治理", type: "公司治理", ret: 0.2262, yld: 0.0465, fee: 0.00185, freq: "半年配",
         invests: "投資公司治理評鑑較優的台灣公司，其中台積電權重通常很高。",
-        note: "預設採用成立以來含息年化 20.78%。近5年 23.52%；近10年 —；成立以來 20.78%（Yahoo 自 2017-05-04，約 9.6 年；官方上市 2017-05-17）。近12個月殖利率 4.65%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年；近5年含多頭、數字偏高。過去績效不代表未來報酬。",
-        cagr5: 0.2352, cagr10: null, cagrInc: 0.2078,
+        note: "預設採用成立以來含息年化 22.62%（9.49 年，自官方成立或資料起點 2017-05-04；上市 2017-05-17）。近5年 27.26%；近10年 —。近12個月配息÷收盤（富邦官網無標準化殖利率欄位；暫留非官方） 4.65%。內扣費用率 0.18%。官方經理費 0.15%＋保管費 0.035%。資料截至 2026-10-31，來源：富邦投信 ETF 投資網（https://websys.fsit.com.tw/FubonETF/Fund/Performance.aspx?stkId=00692）。NAV 含息再投入；成立以來累積 592.92%，年化由官方累積換算。CAGR：(1+5.9292)^(1/9.492)−1=22.62%。近5年累積 233.70% → 27.26%。成立未滿10年。成立未滿10年；近5年含多頭、數字偏高。過去績效不代表未來報酬。",
+        cagr5: 0.2726, cagr10: null, cagrInc: 0.2262,
         first: "2017-05-04", listed: "2017-05-17",
-        defPeriod: "成立以來", dataYears: 9.57, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "20.78%（Yahoo 自 2017-05-04，約 9.6 年；官方上市 2017-05-17）" },
-      { code: "00881", name: "國泰台灣科技龍頭", type: "科技主題", ret: 0.2694, yld: 0.1784, fee: 0.0044, freq: "半年配",
+        defPeriod: "成立以來", dataYears: 9.49, dataDate: "2026-10-31",
+        yieldLabel: "近12個月配息÷收盤（富邦官網無標準化殖利率欄位；暫留非官方）", sourceUrl: "https://websys.fsit.com.tw/FubonETF/Fund/Performance.aspx?stkId=00692",
+        source: "富邦投信 ETF 投資網（2026-10-31）", incDetail: "22.62%（NAV 含息再投入；成立以來累積 592.92%，年化由官方累積換算；成立 2017-05-04，上市 2017-05-17，資料日至 2026-10-31，約 9.49 年）" },
+      { code: "00881", name: "國泰台灣科技龍頭", type: "科技主題", ret: 0.3038, yld: 0.1683, fee: 0.00435, freq: "半年配",
         invests: "投資台灣科技龍頭與通訊、5G 相關產業鏈公司。",
-        note: "預設採用成立以來含息年化 26.94%。近5年 27.79%；近10年 —；成立以來 26.94%（Yahoo 自 2020-12-01，約 6.0 年；官方上市 2020-12-10）。近12個月殖利率 17.84%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。交易簡稱國泰台灣5G+。成立未滿10年。近12個月殖利率偏高（可能含較大額配息或平準金），不一定能延續。過去績效不代表未來報酬。",
-        cagr5: 0.2779, cagr10: null, cagrInc: 0.2694,
+        note: "預設採用成立以來含息年化 30.38%（5.91 年，自官方成立或資料起點 2020-12-01；上市 2020-12-10）。近5年 32.14%；近10年 —。年化配息率（國泰官網 yearAllot，2026/07 配息 4.600 元，半年配） 16.83%。內扣費用率 0.43%。官方經理費 0.40%＋保管費 0.035%。資料截至 2026-10-31，來源：國泰投信官網 ETF 專頁／官方 API（https://www.cathaysite.com.tw/ETF/detail/ECR?lang=zh_TW）。NAV 含息再投入；成立以來累積 380.11%，年化由官方累積換算。CAGR：(1+3.8011)^(1/5.914)−1=30.38%。近5年累積 302.83% → 32.14%。已更名為國泰台灣科技龍頭。交易簡稱曾為國泰台灣5G+，已更名國泰台灣科技龍頭。成立未滿10年。年化配息率偏高，不一定能延續，可能含平準金。過去績效不代表未來報酬。",
+        cagr5: 0.3214, cagr10: null, cagrInc: 0.3038,
         first: "2020-12-01", listed: "2020-12-10",
-        defPeriod: "成立以來", dataYears: 5.99, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "26.94%（Yahoo 自 2020-12-01，約 6.0 年；官方上市 2020-12-10）" },
-      { code: "00980A", name: "野村臺灣智慧優選主動式ETF", type: "主動式", ret: 0.5463, yld: 0.1228, fee: 0.0079, freq: "季配",
+        defPeriod: "成立以來", dataYears: 5.91, dataDate: "2026-10-31",
+        yieldLabel: "年化配息率（國泰官網 yearAllot，2026/07 配息 4.600 元，半年配）", sourceUrl: "https://www.cathaysite.com.tw/ETF/detail/ECR?lang=zh_TW",
+        source: "國泰投信官網 ETF 專頁／官方 API（2026-10-31）", incDetail: "30.38%（NAV 含息再投入；成立以來累積 380.11%，年化由官方累積換算；成立 2020-12-01，上市 2020-12-10，資料日至 2026-10-31，約 5.91 年）" },
+      { code: "00980A", name: "野村臺灣智慧優選主動式ETF", type: "主動式", ret: 0.3469, yld: 0.1228, fee: 0.00785, freq: "季配",
         invests: "全台首檔主動式 ETF，由經理人主動選股，不追蹤單一指數。",
-        note: "預設採用成立以來含息年化 54.63%。近5年 —；近10年 —；成立以來 54.63%（Yahoo 自 2025-04-22，約 1.6 年；官方上市 2025-05-05）。近12個月殖利率 12.28%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。2025/5/5上市，為全台首檔主動式ETF。新上市僅約1.6年，短期間與多頭會把年化數字放大，不代表長期可延續。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
-        cagr5: null, cagr10: null, cagrInc: 0.5463,
+        note: "預設採用近1年（官方最長公布期間）含息年化 34.69%（1.60 年，自官方成立或資料起點 2025-04-22；上市 2025-05-05）。近5年 —；近10年 —。近12個月配息÷收盤（野村官網為動態頁，未取得單一官方殖利率；暫留非官方） 12.28%。內扣費用率 0.78%。官方經理費 0.75%＋保管費 0.035%。公開說明書另見較高總費用率（含周轉成本）。資料截至 2026-11-27，來源：臺灣證券交易所 e添富／野村投信（https://www.twse.com.tw/zh/ETFortune/etfInfo/00980A）。證交所近1年 NAV 區間報酬 34.69%（官方未公布成立以來年化，故預設改採最長已公布期間）。成立僅約 1.6 年，官方未公布成立以來年化。預設報酬改採證交所近1年 34.69%，不再使用 Yahoo 成立以來 54.63%。2025/5/5 上市，全台首檔主動式 ETF。新上市僅約 1.6 年，短期間數字會被放大，不代表長期可延續。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        cagr5: null, cagr10: null, cagrInc: null,
         first: "2025-04-22", listed: "2025-05-05",
-        defPeriod: "成立以來", dataYears: 1.60, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "54.63%（Yahoo 自 2025-04-22，約 1.6 年；官方上市 2025-05-05）" },
-      { code: "2330", name: "台積電", type: "個股", ret: 0.1683, yld: 0.0110, fee: 0, freq: "季配",
+        defPeriod: "近1年（官方最長公布期間）", dataYears: 1.60, dataDate: "2026-11-27",
+        yieldLabel: "近12個月配息÷收盤（野村官網為動態頁，未取得單一官方殖利率；暫留非官方）", sourceUrl: "https://www.twse.com.tw/zh/ETFortune/etfInfo/00980A",
+        source: "臺灣證券交易所 e添富／野村投信（2026-11-27）", incDetail: "官方未公布成立以來年化；預設改採證交所近1年 NAV 區間報酬 34.69%（資料日至 2026-11-27）。成立日 2025-04-22，上市 2025-05-05。" },
+      { code: "2330", name: "台積電", type: "個股", ret: 0.1683, yld: 0.0101, fee: 0, freq: "季配",
         invests: "台灣半導體龍頭公司股票，不是 ETF，單一公司風險較高。",
-        note: "預設採用成立以來含息年化 16.83%。近5年 32.12%；近10年 31.25%；成立以來 16.83%（Yahoo 自 2000-01-04，約 26.9 年；官方上市 1994-09-05）。近12個月殖利率 1.10%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。此為上市個股，不是ETF，單一公司風險明顯高於ETF。近10年數字受近年多頭推升，明顯高於更長期間。買賣有手續費與證交稅，本試算未計入。Yahoo 資料自 2000 年起，官方上市更早（1994-09-05）。過去績效不代表未來報酬。",
+        note: "預設採用最長可用還原序列含息年化 16.83%（26.90 年，自官方成立或資料起點 2000-01-04；上市 1994-09-05）。近5年 32.12%；近10年 31.25%。證交所「殖利率(%)」（近一年現金股利÷收盤價，2026-11-27） 1.01%。內扣費用率 0.00%。個股，無 ETF 內扣費用。資料截至 2026-11-27，來源：臺灣證券交易所（殖利率）；報酬率因證交所未公布含息還原年化而暫留最長可用還原序列（https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU?stockNo=2330&response=json）。證交所未公布個股含息還原年化，報酬率暫沿用最長可用還原價序列（自 2000-01-04）。官方上市 1994-09-05。TWSE 個股日價僅回溯至 2010-01-04 且非含息還原，故無法引用官方成立以來／5年／10年含息年化。殖利率改採證交所 1.01%。此為上市個股，不是 ETF，單一公司風險明顯高於 ETF。近10年數字受近年多頭推升，明顯高於更長期間。買賣有手續費與證交稅，本試算未計入。報酬率非證交所官方含息年化。過去績效不代表未來報酬。",
         cagr5: 0.3212, cagr10: 0.3125, cagrInc: 0.1683,
         first: "2000-01-04", listed: "1994-09-05",
-        defPeriod: "成立以來", dataYears: 26.90, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "16.83%（Yahoo 自 2000-01-04，約 26.9 年；官方上市 1994-09-05）" }
+        defPeriod: "最長可用還原序列", dataYears: 26.90, dataDate: "2026-11-27",
+        yieldLabel: "證交所「殖利率(%)」（近一年現金股利÷收盤價，2026-11-27）", sourceUrl: "https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU?stockNo=2330&response=json",
+        source: "臺灣證券交易所（殖利率）；報酬率因證交所未公布含息還原年化而暫留最長可用還原序列（2026-11-27）", incDetail: "16.83%（證交所未公布個股含息還原年化，故暫沿用最長可用還原價序列，自 2000-01-04，約 26.90 年；官方上市 1994-09-05）" }
     ];
     const US_ETFS = [
-      { code: "VOO", name: "Vanguard S&P 500 ETF", type: "美國大型股", ret: 0.1435, yld: 0.0111, fee: 0.0003, freq: "季配",
+      { code: "VOO", name: "Vanguard S&P 500 ETF", type: "美國大型股", ret: 0.1494, yld: 0.0102, fee: 0.0003, freq: "季配",
         invests: "追蹤美國 S&P 500，一次持有約 500 家大型美國公司。",
-        note: "預設採用成立以來含息年化 14.35%。近5年 10.97%；近10年 14.57%；成立以來 14.35%（Yahoo 自 2010-09-09，約 16.2 年；官方上市 2010-09-07）。近12個月殖利率 1.11%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
-        cagr5: 0.1097, cagr10: 0.1457, cagrInc: 0.1435,
-        first: "2010-09-09", listed: "2010-09-07",
-        defPeriod: "成立以來", dataYears: 16.22, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "14.35%（Yahoo 自 2010-09-09，約 16.2 年；官方上市 2010-09-07）" },
-      { code: "VTI", name: "Vanguard Total Stock Market ETF", type: "美國全市場", ret: 0.0950, yld: 0.0110, fee: 0.0003, freq: "季配",
+        note: "預設採用成立以來含息年化 14.94%（16.06 年，自官方成立或資料起點 2010-09-07；上市 2010-09-07）。近5年 13.75%；近10年 15.29%。30-day SEC yield（至 2026-10-31） 1.02%。內扣費用率 0.03%。Vanguard 公開說明書／factsheet net expense ratio 0.03%。資料截至 2026-09-30，來源：Vanguard factsheet（https://investor.vanguard.com/investment-products/etfs/profile/voo）。NAV average annual total return，配息再投入，截至 2026-09-30。Factsheet：https://workplace.vanguard.com/assets/corp/fund_communications/pdf_publish/us-products/fact-sheet/F0968.pdf。市價成立以來同為 14.94%。過去績效不代表未來報酬。",
+        cagr5: 0.1375, cagr10: 0.1529, cagrInc: 0.1494,
+        first: "2010-09-07", listed: "2010-09-07",
+        defPeriod: "成立以來", dataYears: 16.06, dataDate: "2026-09-30",
+        yieldLabel: "30-day SEC yield（至 2026-10-31）", sourceUrl: "https://investor.vanguard.com/investment-products/etfs/profile/voo",
+        source: "Vanguard factsheet（2026-09-30）", incDetail: "14.94%（NAV average annual total return，配息再投入，截至 2026-09-30；成立 2010-09-07，上市 2010-09-07，資料日至 2026-09-30，約 16.06 年）" },
+      { code: "VTI", name: "Vanguard Total Stock Market ETF", type: "美國全市場", ret: 0.0944, yld: 0.0108, fee: 0.0003, freq: "季配",
         invests: "涵蓋幾乎整個美國股市，從大型到小型公司都包含。",
-        note: "預設採用成立以來含息年化 9.50%。近5年 10.11%；近10年 13.98%；成立以來 9.50%（Yahoo 自 2001-06-15，約 25.4 年；官方上市 2001-05-24）。近12個月殖利率 1.10%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
-        cagr5: 0.1011, cagr10: 0.1398, cagrInc: 0.0950,
-        first: "2001-06-15", listed: "2001-05-24",
-        defPeriod: "成立以來", dataYears: 25.45, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "9.50%（Yahoo 自 2001-06-15，約 25.4 年；官方上市 2001-05-24）" },
-      { code: "QQQ", name: "Invesco QQQ Trust", type: "那斯達克100", ret: 0.1030, yld: 0.0047, fee: 0.0018, freq: "季配",
+        note: "預設採用成立以來含息年化 9.44%（25.35 年，自官方成立或資料起點 2001-05-24；上市 2001-05-24）。近5年 12.56%；近10年 14.70%。30-day SEC yield（至 2026-10-31） 1.08%。內扣費用率 0.03%。Vanguard net expense ratio 0.03%。資料截至 2026-09-30，來源：Vanguard factsheet（https://investor.vanguard.com/investment-products/etfs/profile/vti）。NAV average annual total return，配息再投入，截至 2026-09-30。Factsheet F0970。過去績效不代表未來報酬。",
+        cagr5: 0.1256, cagr10: 0.147, cagrInc: 0.0944,
+        first: "2001-05-24", listed: "2001-05-24",
+        defPeriod: "成立以來", dataYears: 25.35, dataDate: "2026-09-30",
+        yieldLabel: "30-day SEC yield（至 2026-10-31）", sourceUrl: "https://investor.vanguard.com/investment-products/etfs/profile/vti",
+        source: "Vanguard factsheet（2026-09-30）", incDetail: "9.44%（NAV average annual total return，配息再投入，截至 2026-09-30；成立 2001-05-24，上市 2001-05-24，資料日至 2026-09-30，約 25.35 年）" },
+      { code: "QQQ", name: "Invesco QQQ Trust", type: "那斯達克100", ret: 0.1087, yld: 0.0047, fee: 0.0018, freq: "季配",
         invests: "追蹤那斯達克 100，科技與成長股比重很高。",
-        note: "預設採用成立以來含息年化 10.30%。近5年 10.92%；近10年 19.38%；成立以來 10.30%（Yahoo 自 1999-03-10，約 27.7 年；官方上市 1999-03-10）。近12個月殖利率 0.47%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年明顯高於成立以來（長期間含2000年前後科技泡沫）。科技權重高、波動較大。過去績效不代表未來報酬。",
-        cagr5: 0.1092, cagr10: 0.1938, cagrInc: 0.1030,
+        note: "預設採用成立以來含息年化 10.87%（27.56 年，自官方成立或資料起點 1999-03-10；上市 1999-03-10）。近5年 16.31%；近10年 20.89%。近12個月配息÷收盤（Invesco 頁面殖利率動態載入，未能核到確定 as-of；暫留非官方） 0.47%。內扣費用率 0.18%。Invesco 官方總費用率 0.18%（UIT 轉開放式後由 0.20% 下調）。資料截至 2026-09-30，來源：Invesco（https://www.invesco.com/us/financial-products/etfs/product-detail?audienceType=Investor&productId=QQQ）。NAV total return，配息再投入，截至 2026-09-30。近10年明顯高於成立以來（長期間含 2000 年前後科技泡沫）。科技權重高、波動較大。近10年明顯高於成立以來（長期間含2000年前後科技泡沫）。科技權重高、波動較大。過去績效不代表未來報酬。",
+        cagr5: 0.1631, cagr10: 0.2089, cagrInc: 0.1087,
         first: "1999-03-10", listed: "1999-03-10",
-        defPeriod: "成立以來", dataYears: 27.72, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "10.30%（Yahoo 自 1999-03-10，約 27.7 年；官方上市 1999-03-10）" },
-      { code: "SPY", name: "SPDR S&P 500 ETF Trust", type: "美國大型股", ret: 0.1061, yld: 0.0104, fee: 0.0009, freq: "季配",
+        defPeriod: "成立以來", dataYears: 27.56, dataDate: "2026-09-30",
+        yieldLabel: "近12個月配息÷收盤（Invesco 頁面殖利率動態載入，未能核到確定 as-of；暫留非官方）", sourceUrl: "https://www.invesco.com/us/financial-products/etfs/product-detail?audienceType=Investor&productId=QQQ",
+        source: "Invesco（2026-09-30）", incDetail: "10.87%（NAV total return，配息再投入，截至 2026-09-30；成立 1999-03-10，上市 1999-03-10，資料日至 2026-09-30，約 27.56 年）" },
+      { code: "SPY", name: "SPDR S&P 500 ETF Trust", type: "美國大型股", ret: 0.1076, yld: 0.0103, fee: 0.000945, freq: "季配",
         invests: "同樣追蹤 S&P 500，和 VOO 投資內容相近，費用略高。",
-        note: "預設採用成立以來含息年化 10.61%。近5年 10.90%；近10年 14.49%；成立以來 10.61%（Yahoo 自 1993-01-29，約 33.8 年；官方上市 1993-01-22）。近12個月殖利率 1.04%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。與VOO追蹤同一指數（S&P 500），費用略高。過去績效不代表未來報酬。",
-        cagr5: 0.1090, cagr10: 0.1449, cagrInc: 0.1061,
-        first: "1993-01-29", listed: "1993-01-22",
-        defPeriod: "成立以來", dataYears: 33.83, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "10.61%（Yahoo 自 1993-01-29，約 33.8 年；官方上市 1993-01-22）" },
-      { code: "VT", name: "Vanguard Total World Stock ETF", type: "全球股市", ret: 0.0844, yld: 0.0161, fee: 0.0006, freq: "季配",
+        note: "預設採用成立以來含息年化 10.76%（33.77 年，自官方成立或資料起點 1993-01-22；上市 1993-01-22）。近5年 11.93%；近10年 15.29%。SEC 30-Day Yield（至 2026-11-25） 1.03%。內扣費用率 0.09%。SSGA gross expense ratio 0.0945%。資料截至 2026-10-31，來源：State Street Global Advisors（SPDR）（https://www.ssga.com/us/en/individual/etfs/funds/spdr-sp-500-etf-trust-spy）。NAV total return，配息再投入，截至 2026-10-31。與 VOO 追蹤同一指數（S&P 500），費用略高。與VOO追蹤同一指數（S&P 500），費用略高。過去績效不代表未來報酬。",
+        cagr5: 0.1193, cagr10: 0.1529, cagrInc: 0.1076,
+        first: "1993-01-22", listed: "1993-01-22",
+        defPeriod: "成立以來", dataYears: 33.77, dataDate: "2026-10-31",
+        yieldLabel: "SEC 30-Day Yield（至 2026-11-25）", sourceUrl: "https://www.ssga.com/us/en/individual/etfs/funds/spdr-sp-500-etf-trust-spy",
+        source: "State Street Global Advisors（SPDR）（2026-10-31）", incDetail: "10.76%（NAV total return，配息再投入，截至 2026-10-31；成立 1993-01-22，上市 1993-01-22，資料日至 2026-10-31，約 33.77 年）" },
+      { code: "VT", name: "Vanguard Total World Stock ETF", type: "全球股市", ret: 0.0878, yld: 0.016, fee: 0.0006, freq: "季配",
         invests: "一次投資全球已開發與新興市場的股票。",
-        note: "預設採用成立以來含息年化 8.44%。近5年 9.41%；近10年 11.86%；成立以來 8.44%（Yahoo 自 2008-06-26，約 18.4 年；官方上市 2008-06-24）。近12個月殖利率 1.61%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
-        cagr5: 0.0941, cagr10: 0.1186, cagrInc: 0.0844,
-        first: "2008-06-26", listed: "2008-06-24",
-        defPeriod: "成立以來", dataYears: 18.42, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "8.44%（Yahoo 自 2008-06-26，約 18.4 年；官方上市 2008-06-24）" },
-      { code: "SCHD", name: "Schwab U.S. Dividend Equity ETF", type: "美國高股息", ret: 0.1363, yld: 0.0296, fee: 0.0006, freq: "季配",
+        note: "預設採用成立以來含息年化 8.78%（18.27 年，自官方成立或資料起點 2008-06-24；上市 2008-06-24）。近5年 11.34%；近10年 12.32%。30-day SEC yield（至 2026-10-31） 1.60%。內扣費用率 0.06%。Vanguard net expense ratio 0.06%。資料截至 2026-09-30，來源：Vanguard factsheet（https://investor.vanguard.com/investment-products/etfs/profile/vt）。NAV average annual total return，配息再投入，截至 2026-09-30。Factsheet F3141。過去績效不代表未來報酬。",
+        cagr5: 0.1134, cagr10: 0.1232, cagrInc: 0.0878,
+        first: "2008-06-24", listed: "2008-06-24",
+        defPeriod: "成立以來", dataYears: 18.27, dataDate: "2026-09-30",
+        yieldLabel: "30-day SEC yield（至 2026-10-31）", sourceUrl: "https://investor.vanguard.com/investment-products/etfs/profile/vt",
+        source: "Vanguard factsheet（2026-09-30）", incDetail: "8.78%（NAV average annual total return，配息再投入，截至 2026-09-30；成立 2008-06-24，上市 2008-06-24，資料日至 2026-09-30，約 18.27 年）" },
+      { code: "SCHD", name: "Schwab U.S. Dividend Equity ETF", type: "美國高股息", ret: 0.1311, yld: 0.0313, fee: 0.0006, freq: "季配",
         invests: "挑選美國品質較好、能持續配息的公司。",
-        note: "預設採用成立以來含息年化 13.63%。近5年 10.54%；近10年 13.25%；成立以來 13.63%（Yahoo 自 2011-10-20，約 15.1 年；官方上市 2011-10-20）。近12個月殖利率 2.96%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年與成立以來都含多頭，數字可能偏高。過去績效不代表未來報酬。",
-        cagr5: 0.1054, cagr10: 0.1325, cagrInc: 0.1363,
+        note: "預設採用成立以來含息年化 13.11%（14.95 年，自官方成立或資料起點 2011-10-20；上市 2011-10-20）。近5年 9.48%；近10年 12.44%。SEC Yield（30 Day，至 2026-11-25） 3.13%。內扣費用率 0.06%。Schwab net expense ratio 0.06%。資料截至 2026-11-27，來源：Schwab Asset Management（https://www.schwabassetmanagement.com/products/schd）。NAV total return，配息再投入（產品頁公布數字）。SEC yield as-of 2026-11-25；基金淨值頁面日期 2026-11-27。近10年與成立以來都含多頭，數字可能偏高。過去績效不代表未來報酬。",
+        cagr5: 0.0948, cagr10: 0.1244, cagrInc: 0.1311,
         first: "2011-10-20", listed: "2011-10-20",
-        defPeriod: "成立以來", dataYears: 15.10, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "13.63%（Yahoo 自 2011-10-20，約 15.1 年；官方上市 2011-10-20）" },
-      { code: "VYM", name: "Vanguard High Dividend Yield ETF", type: "美國高股息", ret: 0.0920, yld: 0.0229, fee: 0.0004, freq: "季配",
+        defPeriod: "成立以來", dataYears: 14.95, dataDate: "2026-11-27",
+        yieldLabel: "SEC Yield（30 Day，至 2026-11-25）", sourceUrl: "https://www.schwabassetmanagement.com/products/schd",
+        source: "Schwab Asset Management（2026-11-27）", incDetail: "13.11%（NAV total return，配息再投入（產品頁公布數字）；成立 2011-10-20，上市 2011-10-20，資料日至 2026-11-27，約 14.95 年）" },
+      { code: "VYM", name: "Vanguard High Dividend Yield ETF", type: "美國高股息", ret: 0.0913, yld: 0.0235, fee: 0.0004, freq: "季配",
         invests: "投資美國股息殖利率較高的公司。",
-        note: "預設採用成立以來含息年化 9.20%。近5年 11.31%；近10年 11.32%；成立以來 9.20%（Yahoo 自 2006-11-16，約 20.0 年；官方上市 2006-11-16）。近12個月殖利率 2.29%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
-        cagr5: 0.1131, cagr10: 0.1132, cagrInc: 0.0920,
-        first: "2006-11-16", listed: "2006-11-16",
-        defPeriod: "成立以來", dataYears: 20.03, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "9.20%（Yahoo 自 2006-11-16，約 20.0 年；官方上市 2006-11-16）" },
-      { code: "BND", name: "Vanguard Total Bond Market ETF", type: "美國債券", ret: 0.0293, yld: 0.0414, fee: 0.0003, freq: "月配",
+        note: "預設採用成立以來含息年化 9.13%（19.89 年，自官方成立或資料起點 2006-11-10；上市 2006-11-10）。近5年 11.63%；近10年 11.28%。30-day SEC yield（至 2026-10-31） 2.35%。內扣費用率 0.04%。Vanguard net expense ratio 0.04%。資料截至 2026-09-30，來源：Vanguard factsheet（https://investor.vanguard.com/investment-products/etfs/profile/vym）。NAV average annual total return，配息再投入，截至 2026-09-30。Factsheet F0923。過去績效不代表未來報酬。",
+        cagr5: 0.1163, cagr10: 0.1128, cagrInc: 0.0913,
+        first: "2006-11-10", listed: "2006-11-10",
+        defPeriod: "成立以來", dataYears: 19.89, dataDate: "2026-09-30",
+        yieldLabel: "30-day SEC yield（至 2026-10-31）", sourceUrl: "https://investor.vanguard.com/investment-products/etfs/profile/vym",
+        source: "Vanguard factsheet（2026-09-30）", incDetail: "9.13%（NAV average annual total return，配息再投入，截至 2026-09-30；成立 2006-11-10，上市 2006-11-10，資料日至 2026-09-30，約 19.89 年）" },
+      { code: "BND", name: "Vanguard Total Bond Market ETF", type: "美國債券", ret: 0.0286, yld: 0.0508, fee: 0.0003, freq: "月配",
         invests: "投資美國投資級債券市場，波動通常低於股票。",
-        note: "預設採用成立以來含息年化 2.93%。近5年 -0.15%；近10年 1.76%；成立以來 2.93%（Yahoo 自 2007-04-10，約 19.6 年；官方上市 2007-04-03）。近12個月殖利率 4.14%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近5年接近持平甚至略為負報酬。總報酬減殖利率為負時，圖中「配息花掉」線可能低於本金。過去績效不代表未來報酬。",
-        cagr5: -0.0015, cagr10: 0.0176, cagrInc: 0.0293,
-        first: "2007-04-10", listed: "2007-04-03",
-        defPeriod: "成立以來", dataYears: 19.63, dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "2.93%（Yahoo 自 2007-04-10，約 19.6 年；官方上市 2007-04-03）" }
+        note: "預設採用成立以來含息年化 2.86%（19.49 年，自官方成立或資料起點 2007-04-03；上市 2007-04-03）。近5年 -0.64%；近10年 1.13%。30-day SEC yield（約至 2026-10-31） 5.08%。內扣費用率 0.03%。Vanguard net expense ratio 0.03%。資料截至 2026-09-30，來源：Vanguard factsheet（https://investor.vanguard.com/investment-products/etfs/profile/bnd）。NAV average annual total return，配息再投入，截至 2026-09-30。Factsheet F0928。近5年為負報酬。總報酬減殖利率為負時，圖中「配息花掉」線可能低於本金。近5年為負報酬。總報酬減殖利率為負時，圖中「配息花掉」線可能低於本金。過去績效不代表未來報酬。",
+        cagr5: -0.0064, cagr10: 0.0113, cagrInc: 0.0286,
+        first: "2007-04-03", listed: "2007-04-03",
+        defPeriod: "成立以來", dataYears: 19.49, dataDate: "2026-09-30",
+        yieldLabel: "30-day SEC yield（約至 2026-10-31）", sourceUrl: "https://investor.vanguard.com/investment-products/etfs/profile/bnd",
+        source: "Vanguard factsheet（2026-09-30）", incDetail: "2.86%（NAV average annual total return，配息再投入，截至 2026-09-30；成立 2007-04-03，上市 2007-04-03，資料日至 2026-09-30，約 19.49 年）" }
     ];
 
     function projectPath(principal, monthly, years, growth, annualRate, yieldRate) {
@@ -644,7 +670,7 @@
 
 
     function money(n) { return Math.round(n).toLocaleString("zh-TW"); }
-    function pct(n) { return (n * 100).toFixed(2) + "%"; }
+    function pct(n) { return (Math.round(n * 10000) / 100).toFixed(2) + "%"; }
     function pctOrDash(n) { return (n == null) ? "—" : pct(n); }
     function currency() { return state.market === "台灣" ? "NT$" : "US$"; }
 
@@ -682,8 +708,12 @@
       const etf = input.etf;
       $("autoReturn").textContent = pct(etf.ret);
       $("autoYield").textContent = pct(etf.yld);
-      const feeText = etf.fee === 0 ? "無（此為個股，沒有 ETF 內扣費用）" : (etf.fee * 100).toFixed(2) + "%";
-      const incLine = etf.incDetail || `${pct(etf.cagrInc)}（Yahoo 自 ${etf.first}；官方上市 ${etf.listed}）`;
+      const feeText = etf.fee === 0 ? "無（此為個股，沒有 ETF 內扣費用）" : (Math.round(etf.fee * 10000) / 100).toFixed(2) + "%";
+      const incLine = etf.incDetail || `${pctOrDash(etf.cagrInc)}（成立 ${etf.first}；上市 ${etf.listed}）`;
+      const yldLine = `${pct(etf.yld)}${etf.yieldLabel ? "（" + etf.yieldLabel + "）" : ""}`;
+      const srcLine = etf.sourceUrl
+        ? `${etf.source || ""} <a href="${etf.sourceUrl}" target="_blank" rel="noopener">${etf.sourceUrl}</a>`
+        : (etf.source || "");
       $("etfDetails").innerHTML = `<dl>
         <dt>完整名稱</dt><dd>${etf.code}　${etf.name}</dd>
         <dt>類型</dt><dd>${etf.type}</dd>
@@ -691,11 +721,11 @@
         <dt>近5年含息年化</dt><dd>${pctOrDash(etf.cagr5)}</dd>
         <dt>近10年含息年化</dt><dd>${pctOrDash(etf.cagr10)}</dd>
         <dt>成立以來含息年化</dt><dd>${incLine}</dd>
-        <dt>近12個月殖利率</dt><dd>${pct(etf.yld)}</dd>
+        <dt>殖利率／配息率</dt><dd>${yldLine}</dd>
         <dt>內扣費用率</dt><dd>${feeText}</dd>
         <dt>配息頻率</dt><dd>${etf.freq || "—"}</dd>
         <dt>資料截至</dt><dd>${etf.dataDate || ""}</dd>
-        <dt>來源</dt><dd>${etf.source || ""}</dd>
+        <dt>來源</dt><dd>${srcLine}</dd>
         <dd class="blurb">${etf.invests || ""}</dd>
         <dd class="note">${etf.note || ""}</dd>
       </dl>`;
@@ -709,6 +739,7 @@
       $("rMultiple").textContent = out.multipleA.toFixed(2) + " 倍";
 
       const warn = warnState(input);
+      $("resultSection").classList.toggle("is-warn", warn.active);
       $("resultCards").classList.toggle("is-warn", warn.active);
       const warnEl = $("resultWarn");
       document.querySelectorAll("#rulesBox li[data-rule]").forEach((li) => {
