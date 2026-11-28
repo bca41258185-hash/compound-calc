@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
+    <link rel="icon" href="data:,">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>複利計算機（可切換美股／台股 ETF）</title>
@@ -36,7 +37,8 @@
       color: var(--ink);
       line-height: 1.55;
     }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+    .wrap {
+      overflow-x: clip; max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
     header.app {
       display: flex;
       flex-wrap: wrap;
@@ -183,44 +185,31 @@
     .stat .v.gain { color: var(--gain); }
     .chart-box { position: relative; height: 280px; }
 
-    .principal-stat { margin-bottom: 10px; }
-    .compare {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .compare-col {
-      background: var(--result);
+    .results.is-warn .alert-stat { background: #fdecea; }
+    .results.is-warn .alert-stat .v { color: #b42318 !important; }
+    .result-warn {
+      background: #fdecea;
+      color: #b42318;
       border-radius: 12px;
       padding: 12px 14px;
+      margin: 0 0 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.55;
     }
-    .compare-col h3 {
-      margin: 0 0 8px;
-      font-size: 0.95rem;
-      color: var(--navy);
-    }
-    .compare-col .metric { padding: 6px 0; }
-    .compare-col .metric .k { font-size: 0.8rem; color: var(--muted); }
-    .compare-col .metric .v {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--navy-deep);
-    }
-    .compare-col .metric .v.gain { color: var(--gain); }
-    .diff {
-      background: #e8f5ee;
+    .rules-box {
+      margin: 0 0 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      background: #f7f8fa;
       border-radius: 12px;
-      padding: 12px 16px;
-      margin-bottom: 12px;
-      text-align: center;
+      padding: 8px 14px 10px;
     }
-    .diff .k { font-size: 0.85rem; color: var(--muted); }
-    .diff .v { font-size: 1.45rem; font-weight: 700; color: #1b6b4a; }
-    @media (max-width: 700px) {
-      .compare { grid-template-columns: 1fr; }
-    }
-
+    .rules-box summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+    .rules-box p { margin: 8px 0 6px; }
+    .rules-box ol { margin: 0; padding-left: 1.3em; }
+    .rules-box li { margin: 4px 0; }
+    .rules-box li.fired { color: #b42318; font-weight: 700; }
     .table-wrap {
       margin-top: 18px;
       overflow-x: auto;
@@ -233,7 +222,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 0.88rem;
-      min-width: 900px;
+      min-width: 640px;
     }
     th, td { padding: 8px 10px; text-align: right; }
     th:first-child, td:first-child { text-align: center; }
@@ -307,7 +296,7 @@
     </header>
 
     <div class="disclaimer">
-      以下預設年化報酬為 Yahoo Finance 還原收盤價計算的含息年化（優先近10年，不足則用成立以來），殖利率為近12個月實際配息÷收盤價，資料截至 2026-11-27。歷史數字不是未來報酬的保證，也不構成投資建議。短歷史或多頭期間的年化可能偏高；高股息殖利率可能含收益平準金，且會變動。未考量稅務、買賣手續費、匯率（美股以美元試算）、通膨與市場大跌。
+      以下預設年化報酬為最長可用期間的含息年化（成立以來）。多數來自 Yahoo Finance 還原收盤價；0050 因 Yahoo 在 2014-01-02 有誤植斷裂，改用證交所除權息還原（至 2026-10-30）再銜接 Yahoo 至 2026-11-27。殖利率為近12個月實際配息÷收盤價，資料截至 2026-11-27。歷史數字不是未來報酬的保證，也不構成投資建議。短歷史的年化可能偏高；高股息殖利率可能含收益平準金，且會變動。未考量稅務、買賣手續費、匯率（美股以美元試算）、通膨與市場大跌。
     </div>
 
     <div class="grid">
@@ -353,7 +342,7 @@
               <button type="button" id="reYes" class="active" data-reinvest="1">是</button>
               <button type="button" id="reNo" data-reinvest="0">否</button>
             </div>
-            <div class="hint">下方會同時比較兩種情境，不受此選項影響。</div>
+            <div class="hint">結果數字以配息再投入計算；圖中「配息花掉」線可對照。</div>
           </div>
         </div>
 
@@ -383,52 +372,37 @@
 
       <section class="card" aria-labelledby="resultTitle">
         <h2 id="resultTitle">試算結果（金額單位：<span data-ccy>NT$</span>）</h2>
-        <div class="stat principal-stat">
-          <div class="k">累計投入本金</div>
-          <div class="v" id="rPrincipal">—</div>
-        </div>
-        <div class="compare">
-          <div class="compare-col">
-            <h3>情境 A：配息再投入</h3>
-            <div class="metric">
-              <div class="k">最終資產</div>
-              <div class="v" id="rAssetsA">—</div>
-            </div>
-            <div class="metric">
-              <div class="k">總獲利</div>
-              <div class="v gain" id="rGainA">—</div>
-            </div>
-            <div class="metric">
-              <div class="k">報酬倍數</div>
-              <div class="v" id="rMultipleA">—</div>
-            </div>
+        <div class="results" id="resultCards">
+          <div class="stat span alert-stat">
+            <div class="k">最終資產</div>
+            <div class="v" id="rAssets">—</div>
           </div>
-          <div class="compare-col">
-            <h3>情境 B：配息全部花掉</h3>
-            <div class="metric">
-              <div class="k">最終資產（不含已花配息）</div>
-              <div class="v" id="rAssetsB">—</div>
-            </div>
-            <div class="metric">
-              <div class="k">總獲利</div>
-              <div class="v gain" id="rGainB">—</div>
-            </div>
-            <div class="metric">
-              <div class="k">報酬倍數</div>
-              <div class="v" id="rMultipleB">—</div>
-            </div>
-            <div class="metric">
-              <div class="k">期間已花配息</div>
-              <div class="v" id="rSpent">—</div>
-            </div>
+          <div class="stat">
+            <div class="k">累計投入本金</div>
+            <div class="v" id="rPrincipal">—</div>
+          </div>
+          <div class="stat alert-stat">
+            <div class="k">總獲利</div>
+            <div class="v gain" id="rGain">—</div>
+          </div>
+          <div class="stat span alert-stat">
+            <div class="k">報酬倍數</div>
+            <div class="v" id="rMultiple">—</div>
           </div>
         </div>
-        <div class="diff">
-          <div class="k">配息再投入多賺</div>
-          <div class="v" id="rExtra">—</div>
-        </div>
-        <p class="hint" style="margin-top:-2px;margin-bottom:12px;">情境 B 的最終資產只計算投資帳戶，已領配息視為花掉、不計入資產。此比較不受上方「配息再投入」選項影響。</p>
-                <div class="chart-box">
+        <div class="result-warn" id="resultWarn" hidden></div>
+        <details class="rules-box" id="rulesBox">
+          <summary>過度樂觀提示規則</summary>
+          <p>當符合下列任一條件時，最終資產、總獲利與報酬倍數會改以紅字、淺紅底顯示：</p>
+          <ol>
+            <li data-rule="1">採用的年化報酬率超過 9%</li>
+            <li data-rule="2">可用歷史資料少於 5 年</li>
+            <li data-rule="3">試算年數超過資料年數的 2 倍</li>
+          </ol>
+        </details>
+        <p class="hint" id="chartHint" style="margin-top:-2px;margin-bottom:12px;">結果數字以配息再投入計算。圖中的「配息花掉」線是假設配息全部花掉、不計入資產的對照，僅供比較。</p>
+        <div class="chart-box">
+        <div class="chart-box">
           <canvas id="chart" aria-label="資產與投入本金折線圖"></canvas>
         </div>
       </section>
@@ -442,160 +416,158 @@
             <th>年</th>
             <th>當年投入</th>
             <th>累計本金</th>
-            <th>當年已花配息</th>
-            <th>累計已花配息</th>
-            <th>年底總資產（再投入）</th>
-            <th>年底資產（配息花掉）</th>
-            <th>獲利（再投入）</th>
+            <th>年底總資產</th>
+            <th>獲利</th>
           </tr>
-                </thead>
+        </thead>
+        </thead>
         <tbody id="tbody"></tbody>
       </table>
     </section>
 
 
     <footer>
-      以月複利估算。結果會並排比較兩種情境：情境 A 將配息再投入（以年化總報酬成長）；情境 B 假設配息全部花掉，帳戶只以「總報酬 − 殖利率」成長，已花配息不計入最終資產。僅供學習與規劃參考，過去績效不代表未來報酬。
+      以月複利估算。結果數字以配息再投入計算；圖中「配息花掉」線為配息全部花掉、不計入資產的對照。符合過度樂觀提示規則時，最終資產、總獲利與報酬倍數會改以紅字顯示。僅供學習與規劃參考，過去績效不代表未來報酬。
     </footer>
   </div>
 
   <script>
     const TW_ETFS = [
-      { code: "0050", name: "元大台灣50", type: "市值型", ret: 0.2157, yld: 0.0173, fee: 0.0010, freq: "半年配",
+      { code: "0050", name: "元大台灣50", type: "市值型", ret: 0.1386, yld: 0.0173, fee: 0.0010, freq: "半年配",
         invests: "投資台灣上市市值最大的 50 家公司，大致跟著台股大盤走。",
-        note: "預設採用近10年含息年化 21.57%。近5年 25.37%；近10年 21.57%；成立以來 8.82%（Yahoo 資料自 2009-01-02，約 17.9 年；官方上市 2003-06-30）。近12個月殖利率 1.73%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年明顯高於成立以來（Yahoo 較早資料自2009年起，官方上市更早）。過去績效不代表未來報酬。",
-        cagr5: 0.2537, cagr10: 0.2157, cagrInc: 0.0882,
-        first: "2009-01-02", listed: "2003-06-30",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "006208", name: "富邦台50", type: "市值型", ret: 0.2184, yld: 0.0415, fee: 0.0014, freq: "半年配",
+        note: "預設採用成立以來含息年化 13.86%（23.41 年，自官方上市 2003-06-30）。近5年 25.37%；近10年 21.57%。近5年／近10年仍用 Yahoo（該期間與證交所資料一致）。Yahoo 自 2009-01-02 的還原價在 2014-01-02 出現約 4 倍誤植斷裂，不宜用來算成立以來年化。近12個月殖利率 1.73%（實際配息÷收盤價）。資料截至 2026-11-27。過去績效不代表未來報酬。",
+        cagr5: 0.2537, cagr10: 0.2157, cagrInc: 0.1386,
+        first: "2003-06-30", listed: "2003-06-30",
+        defPeriod: "成立以來", dataYears: 23.41, dataDate: "2026-11-27",
+        source: "證交所除權息還原（2003-06-30 至 2026-10-30）再銜接 Yahoo 至 2026-11-27", incDetail: "13.86%（2003-06-30 起；證交所除權息還原至 2026-10-30，再銜接 Yahoo 至 2026-11-27。Yahoo 自 2009 年的還原價在 2014-01-02 有一段誤植的約 4 倍價格斷裂，故成立以來不採用 Yahoo。）" },
+      { code: "006208", name: "富邦台50", type: "市值型", ret: 0.1778, yld: 0.0415, fee: 0.0014, freq: "半年配",
         invests: "同樣追蹤臺灣50指數，成分與 0050 幾乎相同，主要差異在費用與配息時點。",
-        note: "預設採用近10年含息年化 21.84%。近5年 25.44%；近10年 21.84%；成立以來 17.78%（Yahoo 資料自 2012-06-22，約 14.4 年；官方上市 2012-07-17）。近12個月殖利率 4.15%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年含近年多頭，明顯高於更長期間。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 17.78%。近5年 25.44%；近10年 21.84%；成立以來 17.78%（Yahoo 自 2012-06-22，約 14.4 年；官方上市 2012-07-17）。近12個月殖利率 4.15%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
         cagr5: 0.2544, cagr10: 0.2184, cagrInc: 0.1778,
         first: "2012-06-22", listed: "2012-07-17",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "0056", name: "元大高股息", type: "高股息", ret: 0.1537, yld: 0.1051, fee: 0.0034, freq: "季配",
+        defPeriod: "成立以來", dataYears: 14.43, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "17.78%（Yahoo 自 2012-06-22，約 14.4 年；官方上市 2012-07-17）" },
+      { code: "0056", name: "元大高股息", type: "高股息", ret: 0.0830, yld: 0.1051, fee: 0.0034, freq: "季配",
         invests: "從台股中挑選預期現金股利較高的公司，走高股息路線。",
-        note: "預設採用近10年含息年化 15.37%。近5年 18.17%；近10年 15.37%；成立以來 8.30%（Yahoo 資料自 2008-01-02，約 18.9 年；官方上市 2007-12-26）。近12個月殖利率 10.51%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 8.30%。近5年 18.17%；近10年 15.37%；成立以來 8.30%（Yahoo 自 2008-01-02，約 18.9 年；官方上市 2007-12-26）。近12個月殖利率 10.51%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
         cagr5: 0.1817, cagr10: 0.1537, cagrInc: 0.0830,
         first: "2008-01-02", listed: "2007-12-26",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
+        defPeriod: "成立以來", dataYears: 18.90, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "8.30%（Yahoo 自 2008-01-02，約 18.9 年；官方上市 2007-12-26）" },
       { code: "00878", name: "國泰永續高股息", type: "高股息", ret: 0.1955, yld: 0.1141, fee: 0.0029, freq: "季配",
         invests: "挑選同時符合永續（ESG）條件與高股息的台灣公司。",
-        note: "預設採用成立以來含息年化 19.55%。近5年 19.20%；近10年 —；成立以來 19.55%（Yahoo 資料自 2020-07-10，約 6.4 年；官方上市 2020-07-20）。近12個月殖利率 11.41%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年，預設採用成立以來年化；歷史偏短且含多頭。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 19.55%。近5年 19.20%；近10年 —；成立以來 19.55%（Yahoo 自 2020-07-10，約 6.4 年；官方上市 2020-07-20）。近12個月殖利率 11.41%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年；歷史偏短且含多頭。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
         cagr5: 0.1920, cagr10: null, cagrInc: 0.1955,
         first: "2020-07-10", listed: "2020-07-20",
-        defPeriod: "成立以來", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
+        defPeriod: "成立以來", dataYears: 6.38, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "19.55%（Yahoo 自 2020-07-10，約 6.4 年；官方上市 2020-07-20）" },
       { code: "00713", name: "元大台灣高息低波", type: "高息低波", ret: 0.1487, yld: 0.0638, fee: 0.0034, freq: "季配",
         invests: "挑選股息較高、價格波動相對較低的台灣公司。",
-        note: "預設採用成立以來含息年化 14.87%。近5年 15.62%；近10年 —；成立以來 14.87%（Yahoo 資料自 2017-09-19，約 9.2 年；官方上市 2017-09-27）。近12個月殖利率 6.38%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年，預設採用成立以來年化。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 14.87%。近5年 15.62%；近10年 —；成立以來 14.87%（Yahoo 自 2017-09-19，約 9.2 年；官方上市 2017-09-27）。近12個月殖利率 6.38%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年。過去績效不代表未來報酬。",
         cagr5: 0.1562, cagr10: null, cagrInc: 0.1487,
         first: "2017-09-19", listed: "2017-09-27",
-        defPeriod: "成立以來", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
+        defPeriod: "成立以來", dataYears: 9.19, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "14.87%（Yahoo 自 2017-09-19，約 9.2 年；官方上市 2017-09-27）" },
       { code: "00919", name: "群益台灣精選高息", type: "高股息", ret: 0.2907, yld: 0.1191, fee: 0.0034, freq: "季配",
         invests: "從台股中精選高股息標的，追求較穩定的配息。",
-        note: "預設採用成立以來含息年化 29.07%。近5年 —；近10年 —；成立以來 29.07%（Yahoo 資料自 2022-10-13，約 4.1 年；官方上市 2022-10-20）。近12個月殖利率 11.91%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿5年，預設採用成立以來年化，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 29.07%。近5年 —；近10年 —；成立以來 29.07%（Yahoo 自 2022-10-13，約 4.1 年；官方上市 2022-10-20）。近12個月殖利率 11.91%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿5年，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
         cagr5: null, cagr10: null, cagrInc: 0.2907,
         first: "2022-10-13", listed: "2022-10-20",
-        defPeriod: "成立以來", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
+        defPeriod: "成立以來", dataYears: 4.12, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "29.07%（Yahoo 自 2022-10-13，約 4.1 年；官方上市 2022-10-20）" },
       { code: "00929", name: "復華台灣科技優息", type: "科技高息", ret: 0.2233, yld: 0.1232, fee: 0.0033, freq: "月配",
         invests: "主要投資台灣科技相關、股息較高的公司，波動可能較大。",
-        note: "預設採用成立以來含息年化 22.33%。近5年 —；近10年 —；成立以來 22.33%（Yahoo 資料自 2023-06-01，約 3.5 年；官方上市 2023-06-09）。近12個月殖利率 12.32%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿5年，預設採用成立以來年化，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 22.33%。近5年 —；近10年 —；成立以來 22.33%（Yahoo 自 2023-06-01，約 3.5 年；官方上市 2023-06-09）。近12個月殖利率 12.32%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿5年，短期間數字可能偏高。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
         cagr5: null, cagr10: null, cagrInc: 0.2233,
         first: "2023-06-01", listed: "2023-06-09",
-        defPeriod: "成立以來", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
+        defPeriod: "成立以來", dataYears: 3.49, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "22.33%（Yahoo 自 2023-06-01，約 3.5 年；官方上市 2023-06-09）" },
       { code: "00692", name: "富邦公司治理", type: "公司治理", ret: 0.2078, yld: 0.0465, fee: 0.0019, freq: "半年配",
         invests: "投資公司治理評鑑較優的台灣公司，其中台積電權重通常很高。",
-        note: "預設採用成立以來含息年化 20.78%。近5年 23.52%；近10年 —；成立以來 20.78%（Yahoo 資料自 2017-05-04，約 9.6 年；官方上市 2017-05-17）。近12個月殖利率 4.65%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年，預設採用成立以來年化；近5年含多頭、數字偏高。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 20.78%。近5年 23.52%；近10年 —；成立以來 20.78%（Yahoo 自 2017-05-04，約 9.6 年；官方上市 2017-05-17）。近12個月殖利率 4.65%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。成立未滿10年；近5年含多頭、數字偏高。過去績效不代表未來報酬。",
         cagr5: 0.2352, cagr10: null, cagrInc: 0.2078,
         first: "2017-05-04", listed: "2017-05-17",
-        defPeriod: "成立以來", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
+        defPeriod: "成立以來", dataYears: 9.57, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "20.78%（Yahoo 自 2017-05-04，約 9.6 年；官方上市 2017-05-17）" },
       { code: "00881", name: "國泰台灣科技龍頭", type: "科技主題", ret: 0.2694, yld: 0.1784, fee: 0.0044, freq: "半年配",
         invests: "投資台灣科技龍頭與通訊、5G 相關產業鏈公司。",
-        note: "預設採用成立以來含息年化 26.94%。近5年 27.79%；近10年 —；成立以來 26.94%（Yahoo 資料自 2020-12-01，約 6.0 年；官方上市 2020-12-10）。近12個月殖利率 17.84%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。交易簡稱國泰台灣5G+。成立未滿10年，預設採用成立以來年化。近12個月殖利率偏高（可能含較大額配息或平準金），不一定能延續。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 26.94%。近5年 27.79%；近10年 —；成立以來 26.94%（Yahoo 自 2020-12-01，約 6.0 年；官方上市 2020-12-10）。近12個月殖利率 17.84%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。交易簡稱國泰台灣5G+。成立未滿10年。近12個月殖利率偏高（可能含較大額配息或平準金），不一定能延續。過去績效不代表未來報酬。",
         cagr5: 0.2779, cagr10: null, cagrInc: 0.2694,
         first: "2020-12-01", listed: "2020-12-10",
-        defPeriod: "成立以來", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
+        defPeriod: "成立以來", dataYears: 5.99, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "26.94%（Yahoo 自 2020-12-01，約 6.0 年；官方上市 2020-12-10）" },
       { code: "00980A", name: "野村臺灣智慧優選主動式ETF", type: "主動式", ret: 0.5463, yld: 0.1228, fee: 0.0079, freq: "季配",
         invests: "全台首檔主動式 ETF，由經理人主動選股，不追蹤單一指數。",
-        note: "預設採用成立以來含息年化 54.63%。近5年 —；近10年 —；成立以來 54.63%（Yahoo 資料自 2025-04-22，約 1.6 年；官方上市 2025-05-05）。近12個月殖利率 12.28%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。2025/5/5上市，為全台首檔主動式ETF。新上市僅約1.6年，短期間與多頭會把年化數字放大，不代表長期可延續。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 54.63%。近5年 —；近10年 —；成立以來 54.63%（Yahoo 自 2025-04-22，約 1.6 年；官方上市 2025-05-05）。近12個月殖利率 12.28%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。2025/5/5上市，為全台首檔主動式ETF。新上市僅約1.6年，短期間與多頭會把年化數字放大，不代表長期可延續。高殖利率可能含收益平準金，會變動。過去績效不代表未來報酬。",
         cagr5: null, cagr10: null, cagrInc: 0.5463,
         first: "2025-04-22", listed: "2025-05-05",
-        defPeriod: "成立以來", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "2330", name: "台積電", type: "個股", ret: 0.3125, yld: 0.0110, fee: 0, freq: "季配",
+        defPeriod: "成立以來", dataYears: 1.60, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "54.63%（Yahoo 自 2025-04-22，約 1.6 年；官方上市 2025-05-05）" },
+      { code: "2330", name: "台積電", type: "個股", ret: 0.1683, yld: 0.0110, fee: 0, freq: "季配",
         invests: "台灣半導體龍頭公司股票，不是 ETF，單一公司風險較高。",
-        note: "預設採用近10年含息年化 31.25%。近5年 32.12%；近10年 31.25%；成立以來 16.83%（Yahoo 資料自 2000-01-04，約 26.9 年；官方上市 1994-09-05）。近12個月殖利率 1.10%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。此為上市個股，不是ETF，單一公司風險明顯高於ETF。近10年數字受近年多頭推升，明顯高於更長期間。買賣有手續費與證交稅，本試算未計入。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 16.83%。近5年 32.12%；近10年 31.25%；成立以來 16.83%（Yahoo 自 2000-01-04，約 26.9 年；官方上市 1994-09-05）。近12個月殖利率 1.10%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。此為上市個股，不是ETF，單一公司風險明顯高於ETF。近10年數字受近年多頭推升，明顯高於更長期間。買賣有手續費與證交稅，本試算未計入。Yahoo 資料自 2000 年起，官方上市更早（1994-09-05）。過去績效不代表未來報酬。",
         cagr5: 0.3212, cagr10: 0.3125, cagrInc: 0.1683,
         first: "2000-01-04", listed: "1994-09-05",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" }
+        defPeriod: "成立以來", dataYears: 26.90, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "16.83%（Yahoo 自 2000-01-04，約 26.9 年；官方上市 1994-09-05）" }
     ];
     const US_ETFS = [
-      { code: "VOO", name: "Vanguard S&P 500 ETF", type: "美國大型股", ret: 0.1457, yld: 0.0111, fee: 0.0003, freq: "季配",
+      { code: "VOO", name: "Vanguard S&P 500 ETF", type: "美國大型股", ret: 0.1435, yld: 0.0111, fee: 0.0003, freq: "季配",
         invests: "追蹤美國 S&P 500，一次持有約 500 家大型美國公司。",
-        note: "預設採用近10年含息年化 14.57%。近5年 10.97%；近10年 14.57%；成立以來 14.35%（Yahoo 資料自 2010-09-09，約 16.2 年；官方上市 2010-09-07）。近12個月殖利率 1.11%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年略高於成立以來。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 14.35%。近5年 10.97%；近10年 14.57%；成立以來 14.35%（Yahoo 自 2010-09-09，約 16.2 年；官方上市 2010-09-07）。近12個月殖利率 1.11%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
         cagr5: 0.1097, cagr10: 0.1457, cagrInc: 0.1435,
         first: "2010-09-09", listed: "2010-09-07",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "VTI", name: "Vanguard Total Stock Market ETF", type: "美國全市場", ret: 0.1398, yld: 0.0110, fee: 0.0003, freq: "季配",
+        defPeriod: "成立以來", dataYears: 16.22, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "14.35%（Yahoo 自 2010-09-09，約 16.2 年；官方上市 2010-09-07）" },
+      { code: "VTI", name: "Vanguard Total Stock Market ETF", type: "美國全市場", ret: 0.0950, yld: 0.0110, fee: 0.0003, freq: "季配",
         invests: "涵蓋幾乎整個美國股市，從大型到小型公司都包含。",
-        note: "預設採用近10年含息年化 13.98%。近5年 10.11%；近10年 13.98%；成立以來 9.50%（Yahoo 資料自 2001-06-15，約 25.4 年；官方上市 2001-05-24）。近12個月殖利率 1.10%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 9.50%。近5年 10.11%；近10年 13.98%；成立以來 9.50%（Yahoo 自 2001-06-15，約 25.4 年；官方上市 2001-05-24）。近12個月殖利率 1.10%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
         cagr5: 0.1011, cagr10: 0.1398, cagrInc: 0.0950,
         first: "2001-06-15", listed: "2001-05-24",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "QQQ", name: "Invesco QQQ Trust", type: "那斯達克100", ret: 0.1938, yld: 0.0047, fee: 0.0018, freq: "季配",
+        defPeriod: "成立以來", dataYears: 25.45, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "9.50%（Yahoo 自 2001-06-15，約 25.4 年；官方上市 2001-05-24）" },
+      { code: "QQQ", name: "Invesco QQQ Trust", type: "那斯達克100", ret: 0.1030, yld: 0.0047, fee: 0.0018, freq: "季配",
         invests: "追蹤那斯達克 100，科技與成長股比重很高。",
-        note: "預設採用近10年含息年化 19.38%。近5年 10.92%；近10年 19.38%；成立以來 10.30%（Yahoo 資料自 1999-03-10，約 27.7 年；官方上市 1999-03-10）。近12個月殖利率 0.47%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年明顯高於成立以來（長期間含2000年前後科技泡沫）。科技權重高、波動較大。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 10.30%。近5年 10.92%；近10年 19.38%；成立以來 10.30%（Yahoo 自 1999-03-10，約 27.7 年；官方上市 1999-03-10）。近12個月殖利率 0.47%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年明顯高於成立以來（長期間含2000年前後科技泡沫）。科技權重高、波動較大。過去績效不代表未來報酬。",
         cagr5: 0.1092, cagr10: 0.1938, cagrInc: 0.1030,
         first: "1999-03-10", listed: "1999-03-10",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "SPY", name: "SPDR S&P 500 ETF Trust", type: "美國大型股", ret: 0.1449, yld: 0.0104, fee: 0.0009, freq: "季配",
+        defPeriod: "成立以來", dataYears: 27.72, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "10.30%（Yahoo 自 1999-03-10，約 27.7 年；官方上市 1999-03-10）" },
+      { code: "SPY", name: "SPDR S&P 500 ETF Trust", type: "美國大型股", ret: 0.1061, yld: 0.0104, fee: 0.0009, freq: "季配",
         invests: "同樣追蹤 S&P 500，和 VOO 投資內容相近，費用略高。",
-        note: "預設採用近10年含息年化 14.49%。近5年 10.90%；近10年 14.49%；成立以來 10.61%（Yahoo 資料自 1993-01-29，約 33.8 年；官方上市 1993-01-22）。近12個月殖利率 1.04%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。與VOO追蹤同一指數（S&P 500），費用略高。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 10.61%。近5年 10.90%；近10年 14.49%；成立以來 10.61%（Yahoo 自 1993-01-29，約 33.8 年；官方上市 1993-01-22）。近12個月殖利率 1.04%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。與VOO追蹤同一指數（S&P 500），費用略高。過去績效不代表未來報酬。",
         cagr5: 0.1090, cagr10: 0.1449, cagrInc: 0.1061,
         first: "1993-01-29", listed: "1993-01-22",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "VT", name: "Vanguard Total World Stock ETF", type: "全球股市", ret: 0.1186, yld: 0.0161, fee: 0.0006, freq: "季配",
+        defPeriod: "成立以來", dataYears: 33.83, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "10.61%（Yahoo 自 1993-01-29，約 33.8 年；官方上市 1993-01-22）" },
+      { code: "VT", name: "Vanguard Total World Stock ETF", type: "全球股市", ret: 0.0844, yld: 0.0161, fee: 0.0006, freq: "季配",
         invests: "一次投資全球已開發與新興市場的股票。",
-        note: "預設採用近10年含息年化 11.86%。近5年 9.41%；近10年 11.86%；成立以來 8.44%（Yahoo 資料自 2008-06-26，約 18.4 年；官方上市 2008-06-24）。近12個月殖利率 1.61%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 8.44%。近5年 9.41%；近10年 11.86%；成立以來 8.44%（Yahoo 自 2008-06-26，約 18.4 年；官方上市 2008-06-24）。近12個月殖利率 1.61%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
         cagr5: 0.0941, cagr10: 0.1186, cagrInc: 0.0844,
         first: "2008-06-26", listed: "2008-06-24",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "SCHD", name: "Schwab U.S. Dividend Equity ETF", type: "美國高股息", ret: 0.1325, yld: 0.0296, fee: 0.0006, freq: "季配",
+        defPeriod: "成立以來", dataYears: 18.42, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "8.44%（Yahoo 自 2008-06-26，約 18.4 年；官方上市 2008-06-24）" },
+      { code: "SCHD", name: "Schwab U.S. Dividend Equity ETF", type: "美國高股息", ret: 0.1363, yld: 0.0296, fee: 0.0006, freq: "季配",
         invests: "挑選美國品質較好、能持續配息的公司。",
-        note: "預設採用近10年含息年化 13.25%。近5年 10.54%；近10年 13.25%；成立以來 13.63%（Yahoo 資料自 2011-10-20，約 15.1 年；官方上市 2011-10-20）。近12個月殖利率 2.96%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年與成立以來都含多頭，數字可能偏高。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 13.63%。近5年 10.54%；近10年 13.25%；成立以來 13.63%（Yahoo 自 2011-10-20，約 15.1 年；官方上市 2011-10-20）。近12個月殖利率 2.96%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近10年與成立以來都含多頭，數字可能偏高。過去績效不代表未來報酬。",
         cagr5: 0.1054, cagr10: 0.1325, cagrInc: 0.1363,
         first: "2011-10-20", listed: "2011-10-20",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "VYM", name: "Vanguard High Dividend Yield ETF", type: "美國高股息", ret: 0.1132, yld: 0.0229, fee: 0.0004, freq: "季配",
+        defPeriod: "成立以來", dataYears: 15.10, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "13.63%（Yahoo 自 2011-10-20，約 15.1 年；官方上市 2011-10-20）" },
+      { code: "VYM", name: "Vanguard High Dividend Yield ETF", type: "美國高股息", ret: 0.0920, yld: 0.0229, fee: 0.0004, freq: "季配",
         invests: "投資美國股息殖利率較高的公司。",
-        note: "預設採用近10年含息年化 11.32%。近5年 11.31%；近10年 11.32%；成立以來 9.20%（Yahoo 資料自 2006-11-16，約 20.0 年；官方上市 2006-11-16）。近12個月殖利率 2.29%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 9.20%。近5年 11.31%；近10年 11.32%；成立以來 9.20%（Yahoo 自 2006-11-16，約 20.0 年；官方上市 2006-11-16）。近12個月殖利率 2.29%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。過去績效不代表未來報酬。",
         cagr5: 0.1131, cagr10: 0.1132, cagrInc: 0.0920,
         first: "2006-11-16", listed: "2006-11-16",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" },
-      { code: "BND", name: "Vanguard Total Bond Market ETF", type: "美國債券", ret: 0.0176, yld: 0.0414, fee: 0.0003, freq: "月配",
+        defPeriod: "成立以來", dataYears: 20.03, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "9.20%（Yahoo 自 2006-11-16，約 20.0 年；官方上市 2006-11-16）" },
+      { code: "BND", name: "Vanguard Total Bond Market ETF", type: "美國債券", ret: 0.0293, yld: 0.0414, fee: 0.0003, freq: "月配",
         invests: "投資美國投資級債券市場，波動通常低於股票。",
-        note: "預設採用近10年含息年化 1.76%。近5年 -0.15%；近10年 1.76%；成立以來 2.93%（Yahoo 資料自 2007-04-10，約 19.6 年；官方上市 2007-04-03）。近12個月殖利率 4.14%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近5年接近持平甚至略為負報酬。總報酬減殖利率為負時，情境B帳戶可能縮水。過去績效不代表未來報酬。",
+        note: "預設採用成立以來含息年化 2.93%。近5年 -0.15%；近10年 1.76%；成立以來 2.93%（Yahoo 自 2007-04-10，約 19.6 年；官方上市 2007-04-03）。近12個月殖利率 4.14%（實際配息÷收盤價）。資料截至 2026-11-27，來源：Yahoo Finance（還原收盤價，配息再投入）。近5年接近持平甚至略為負報酬。總報酬減殖利率為負時，圖中「配息花掉」線可能低於本金。過去績效不代表未來報酬。",
         cagr5: -0.0015, cagr10: 0.0176, cagrInc: 0.0293,
         first: "2007-04-10", listed: "2007-04-03",
-        defPeriod: "近10年", dataDate: "2026-11-27",
-        source: "Yahoo Finance（還原收盤價，配息再投入）" }
+        defPeriod: "成立以來", dataYears: 19.63, dataDate: "2026-11-27",
+        source: "Yahoo Finance（還原收盤價，配息再投入）", incDetail: "2.93%（Yahoo 自 2007-04-10，約 19.6 年；官方上市 2007-04-03）" }
     ];
 
     function projectPath(principal, monthly, years, growth, annualRate, yieldRate) {
@@ -657,6 +629,20 @@
 
     function etfList() { return state.market === "台灣" ? TW_ETFS : US_ETFS; }
     function currentEtf() { return etfList().find((e) => e.code === $("etf").value) || etfList()[0]; }
+    const WARN = { ret: 0.09, minYears: 5, yearMult: 2 };
+    function warnState(input) {
+      const r = input.totalReturn;
+      const dy = Number(input.etf.dataYears);
+      const y = input.years;
+      const rules = [
+        { id: 1, label: "採用的年化報酬率超過 9%", fired: r > WARN.ret },
+        { id: 2, label: "可用歷史資料少於 5 年", fired: dy < WARN.minYears },
+        { id: 3, label: "試算年數超過資料年數的 2 倍", fired: y > WARN.yearMult * dy }
+      ];
+      return { active: rules.some((x) => x.fired), rules };
+    }
+
+
     function money(n) { return Math.round(n).toLocaleString("zh-TW"); }
     function pct(n) { return (n * 100).toFixed(2) + "%"; }
     function pctOrDash(n) { return (n == null) ? "—" : pct(n); }
@@ -697,7 +683,7 @@
       $("autoReturn").textContent = pct(etf.ret);
       $("autoYield").textContent = pct(etf.yld);
       const feeText = etf.fee === 0 ? "無（此為個股，沒有 ETF 內扣費用）" : (etf.fee * 100).toFixed(2) + "%";
-      const incLine = `${pct(etf.cagrInc)}（Yahoo 自 ${etf.first}；官方上市 ${etf.listed}）`;
+      const incLine = etf.incDetail || `${pct(etf.cagrInc)}（Yahoo 自 ${etf.first}；官方上市 ${etf.listed}）`;
       $("etfDetails").innerHTML = `<dl>
         <dt>完整名稱</dt><dd>${etf.code}　${etf.name}</dd>
         <dt>類型</dt><dd>${etf.type}</dd>
@@ -718,23 +704,31 @@
       if (!(input.principal >= 0) || input.years < 1) return;
       const out = calculate(input);
       $("rPrincipal").textContent = money(out.principal);
-      $("rAssetsA").textContent = money(out.assetsA);
-      $("rGainA").textContent = money(out.gainA);
-      $("rMultipleA").textContent = out.multipleA.toFixed(2) + " 倍";
-      $("rAssetsB").textContent = money(out.assetsB);
-      $("rGainB").textContent = money(out.gainB);
-      $("rMultipleB").textContent = out.multipleB.toFixed(2) + " 倍";
-      $("rSpent").textContent = money(out.spentDiv);
-      $("rExtra").textContent = money(out.extra);
+      $("rAssets").textContent = money(out.assetsA);
+      $("rGain").textContent = money(out.gainA);
+      $("rMultiple").textContent = out.multipleA.toFixed(2) + " 倍";
+
+      const warn = warnState(input);
+      $("resultCards").classList.toggle("is-warn", warn.active);
+      const warnEl = $("resultWarn");
+      document.querySelectorAll("#rulesBox li[data-rule]").forEach((li) => {
+        const rule = warn.rules.find((x) => String(x.id) === li.dataset.rule);
+        li.classList.toggle("fired", !!(rule && rule.fired));
+      });
+      if (warn.active) {
+        const fired = warn.rules.filter((x) => x.fired).map((x) => "規則 " + x.id + "（" + x.label + "）");
+        warnEl.hidden = false;
+        warnEl.textContent = "此試算可能過度樂觀（觸發" + fired.join("、") + "）。紅色數字僅為歷史年化推估，不代表未來可達到。";
+      } else {
+        warnEl.hidden = true;
+        warnEl.textContent = "";
+      }
 
       $("tbody").innerHTML = out.rows.map((r) => `<tr>
         <td>${r.year}</td>
         <td>${money(r.contrib)}</td>
         <td>${money(r.cumPrincipal)}</td>
-        <td>${money(r.divYear)}</td>
-        <td>${money(r.cumDiv)}</td>
         <td>${money(r.endA)}</td>
-        <td>${money(r.endB)}</td>
         <td>${money(r.gainA)}</td>
       </tr>`).join("");
 
@@ -749,8 +743,8 @@
           data: {
             labels,
             datasets: [
-              { label: "年底總資產（再投入）", data: assetsA, borderColor: "#1f4e78", backgroundColor: "rgba(31,78,120,0.10)", fill: true, tension: 0.2, pointRadius: 0, borderWidth: 2 },
-              { label: "年底資產（配息花掉）", data: assetsB, borderColor: "#2a9d8f", backgroundColor: "transparent", tension: 0.2, pointRadius: 0, borderWidth: 2, borderDash: [6, 4] },
+              { label: "年底總資產", data: assetsA, borderColor: "#1f4e78", backgroundColor: "rgba(31,78,120,0.10)", fill: true, tension: 0.2, pointRadius: 0, borderWidth: 2 },
+              { label: "配息花掉", data: assetsB, borderColor: "#2a9d8f", backgroundColor: "transparent", tension: 0.2, pointRadius: 0, borderWidth: 2, borderDash: [6, 4] },
               { label: "累計本金", data: prin, borderColor: "#c45c26", backgroundColor: "transparent", tension: 0.2, pointRadius: 0, borderWidth: 2 }
             ]
           },
@@ -768,11 +762,14 @@
       } else {
         chart.data.labels = labels;
         chart.data.datasets[0].data = assetsA;
+        chart.data.datasets[0].label = "年底總資產";
         chart.data.datasets[1].data = assetsB;
+        chart.data.datasets[1].label = "配息花掉";
         chart.data.datasets[2].data = prin;
         chart.update("none");
       }
-            syncUrl();
+      syncUrl();
+      syncUrl();
     }
 
     function syncUrl() {
